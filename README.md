@@ -4,6 +4,7 @@
 
 <!-- coolcode:guide -->
 Choose a province, product and month to see where its domestic exports went. Compare a single month or January through the selected month with the same period one year earlier. Follow one destination’s share across months, inspect the CAD values behind the chart, or download every destination in your comparison. The Nova Scotia preset covers live, fresh or chilled lobster. The British Columbia preset covers five softwood lumber codes.
+Destination guides rank each place’s year-to-date markets and reopen the same product and period in the explorer.
 <!-- /coolcode:guide -->
 
 ## What goes into a share

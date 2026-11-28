@@ -5,6 +5,7 @@ import json
 import shutil
 from collections import defaultdict
 from pathlib import Path
+from markets import publish_markets
 
 LANDING = 'https://coolcode.ca/exportneighbours/'
 LICENSE = 'https://www.statcan.gc.ca/en/reference/licence'
@@ -31,6 +32,7 @@ def prepare(data, stage):
     for p in meta['provinces']:
         for k in meta['products']:
             (target / f'{p}-{k}.json').write_text(json.dumps(records[p,k], separators=(',',':')))
+    publish_markets(stage, meta, records)
     for name in ('edition.json','exports.csv.gz'):
         shutil.copyfile(data / name, target / name)
     return {

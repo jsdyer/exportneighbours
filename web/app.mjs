@@ -112,6 +112,11 @@ try {
   options('province',Object.entries(edition.provinces).sort((a,b)=>a[1].localeCompare(b[1])),'NS');
   options('product',Object.entries(edition.products).map(([id,[label]])=>[id,label]).sort((a,b)=>a[1].localeCompare(b[1])),'lobster');
   options('month',edition.months.toReversed().map(m=>[m,date(m)]),edition.months.at(-1));
+  const params = new URLSearchParams(location.search);
+  for (const key of ['province','product','month','mode']) {
+    const value=params.get(key);
+    if (value && [...by(key).options].some(option=>option.value===value)) by(key).value=value;
+  }
   await update();
 } catch {
   text('edition','The saved edition could not be loaded. Reload this page to try again.');
