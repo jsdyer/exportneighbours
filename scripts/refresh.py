@@ -19,17 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Dom_Exp_{}.zip'
 FIRST_YEAR = 2023
 MAX_ARCHIVE_BYTES = 250_000_000
-PRODUCTS = {
-    'lobster': ('Lobster, live, fresh or chilled', '030632'),
-    'frozen': ('Frozen lobster', '030612'),
-    'prepared': ('Prepared or preserved lobster', '160530'),
-    'softwood': ('Softwood lumber', '440711,440712,440713,440714,440719'),
-    'wheat': ('Wheat and meslin', '1001'),
-    'oil': ('Crude petroleum oils', '2709'),
-    'fish': ('Fish, crustaceans and other aquatic invertebrates', '03'),
-    'wood': ('Wood, wood articles and wood charcoal', '44'),
-    'all': ('All merchandise', 'All HS chapters'),
-}
+if __package__:
+    from .products import PRODUCTS
+    from .provinces import collect
+else:
+    from products import PRODUCTS
+    from provinces import collect
 
 def validate_zip(path):
     if not zipfile.is_zipfile(path):
@@ -108,14 +103,14 @@ def parse_archive(path, year, values, countries, provinces):
                         raise ValueError(f'Unexpected month {month}')
                     level_months.add(month)
                     # Each US row is an individual state; the archive contains no US total rows.
-                    product = lookups.get(code) or lookups.get(code[:4])
-                    if level == 2 or product:
+                    products = [lookups[k] for k in ([code] if level == 2 else [code, code[:4]]) if k in lookups]
+                    if level == 2 or products:
                         if not province or not country or value == '':
                             raise ValueError(f'Incomplete key or value in {file}')
                         key = (month, province, country)
                         if level == 2:
                             values[(*key, 'all')] += int(value)
-                        if product:
+                        for product in products:
                             values[(*key, product)] += int(value)
             if months and months != level_months:
                 raise ValueError(f'Chapter and commodity files cover different months in {year}')
@@ -158,6 +153,9 @@ def refresh(folder, cache=None):
         raise ValueError('Gap in monthly coverage')
     if any(p not in provinces or c not in countries for _, p, c, _ in values):
         raise ValueError('Unknown province or destination in source')
+    absent = set(PRODUCTS) - {key[3] for key in values}
+    if absent:
+        raise ValueError(f'No matching records for products {sorted(absent)}')
     existing = folder / 'edition.json'
     if existing.exists() and months[-1] < json.loads(existing.read_text())['months'][-1]:
         raise ValueError('Refusing to shorten the published date range')
@@ -173,10 +171,11 @@ def refresh(folder, cache=None):
                 writer.writerow(['month','province','destination','product','domestic_export_cad'])
                 for k,v in sorted(values.items()):
                     writer.writerow([*k,v])
-        data.replace(folder / data.name)
+        collect(Path(tmp), Path(cache) if cache else None, download_archive)
         meta = Path(tmp) / 'edition.json'
         meta.write_text(json.dumps(edition, sort_keys=True, indent=2, ensure_ascii=False)+'\n')
-        meta.replace(existing)
+        for path in (data,Path(tmp)/"interprovincial.json.gz",meta):
+            path.replace(folder/path.name)
     print(f'{len(values):,} monthly cells, {months[0]}–{months[-1]}.')
 
 if __name__ == '__main__':

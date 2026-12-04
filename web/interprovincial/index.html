@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade between Canadian provinces, 1999–{{LATEST}} | Export Neighbours</title>
+<meta name="description" content="Compare interprovincial exports in current and inflation-adjusted dollars. Follow goods and services from one Canadian province or territory to another.">
+<link rel="canonical" href="https://coolcode.ca/exportneighbours/interprovincial/">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="annual.css">
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+<script type="module" src="annual.mjs"></script>
+</head><body>
+<header><div class="frame"><a class="brand" href="../">← Export Neighbours</a> · <a class="brand" href="https://coolcode.ca/">CoolCode</a>
+<h1>Trade between provinces</h1>
+<p>{{SUMMARY}}</p><small>Statistics Canada · Last checked {{CHECKED}} · Includes territories</small></div></header>
+<main class="frame">
+<section aria-label="Comparison settings">
+<p>Did sales grow once prices are taken into account? Choose a province in the annual totals. For a specific destination, try B.C. → Alberta or switch to province pairs.</p>
+<div class="quick"><button id="canada">Canada total</button><button id="ns">Nova Scotia, adjusted for prices</button><button id="bc">B.C. → Alberta</button><button id="swap" hidden>Reverse route</button></div>
+<div class="controls">
+<label>Trade series<select id="mode"><option value="totals">Annual totals to {{LATEST}}</option><option value="routes">Province pairs to {{ROUTES}}</option></select></label>
+<label>Exports from<select id="origin"></select></label>
+<label id="dest-wrap" hidden>Exports to<select id="dest"></select></label>
+<label id="price-wrap">Prices<select id="price"></select></label>
+<label>Goods or services<select id="product"></select></label>
+<label>From year<select id="start"></select></label><label>To year<select id="end"></select></label>
+</div>
+<p id="note" class="muted"></p><p role="status" id="status">Opening annual figures…</p><button id="retry" hidden>Retry</button>
+<noscript>Enable JavaScript to select a route and explore the annual series.</noscript>
+</section>
+<div id="result" hidden>
+<section aria-labelledby="heading">
+<h2 id="heading"></h2><p id="scope"></p>
+<div class="metrics" aria-live="polite"><div><span id="first"></span><strong id="a"></strong></div><div><span id="last"></span><strong id="b"></strong></div><div><span>Change over this period</span><strong id="change"></strong><span id="diff"></span></div></div>
+<p id="context"></p>
+<details id="breadth" hidden><summary></summary><p>Each province uses its own chained 2017 dollar series. Open a province to compare both measures.</p><ul></ul></details>
+<div class="quick"><button id="save">Download annual CSV</button><a id="link">Link to this comparison</a></div>
+<h3>How did exports change?</h3><p class="muted" id="units"></p>
+<div id="history"></div>
+</section>
+<section><h2 id="rank-title"></h2><p id="rank-note"></p>
+<div class="tablewrap"><table><thead><tr><th id="place">Place</th><th id="before"></th><th id="after"></th><th>Change</th></tr></thead><tbody id="ranking"></tbody></table></div>
+</section>
+</div>
+<section><h2>Can we see the effect of lower trade barriers?</h2>
+<p>The annual totals include {{LATEST}}. A reform introduced partway through a year shares that observation with earlier months. Prices, demand, exchange rates and shifts in international trade can also move the figures. A rise alone cannot tell us what a particular reform did.</p>
+<p>The route data end in {{ROUTES}}. They give a baseline for each pair of provinces. For later years, the annual totals combine destinations.</p>
+<h3>Why the two series differ</h3>
+<p><a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610022201">Annual totals · Table 36-10-0222-01</a> uses provincial economic accounts from 1999 onward. Each origin exports to the rest of Canada. The Canada row counts interprovincial exports once. We use the published national total. Adding imports would count the same trade again.</p>
+<p>Current dollars include price changes. For individual provinces and territories, chained 2017 dollars estimate how trade volumes changed after adjusting for prices. Chained components need not add up. This table supplies no Canada-wide chained series for these exports.</p>
+<p><a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210008801">Province pairs · Table 12-10-0088-01</a> uses supply and use estimates at current basic prices from 2007. These estimates follow goods and services between economies. They use different product classifications and valuation from the annual accounts and the <a href="../">international customs tool</a>. Keep each series separate. Statistics Canada revised coverage beginning in 2014.</p>
+<p>All amounts are millions of Canadian dollars. A dash means the source supplied no usable figure. A reported zero can reflect rounding. The publisher can revise earlier years.</p>
+<p>Contains information adapted from Statistics Canada under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. By Jeffrey Dyer.</p></section>
+</main><footer class="frame"><a href="../">International exports</a> · <a href="https://github.com/jsdyer/exportneighbours">Source code</a> · <a href="https://coolcode.ca/report/?tool=exportneighbours">Report an issue</a></footer>
+</body></html>

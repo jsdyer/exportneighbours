@@ -27,3 +27,14 @@ export function compare(data, periods) {
 export function csv(rows) {
   return rows.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\r\n')+'\r\n';
 }
+
+export function productOptions(products,query) {
+  const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replaceAll('aluminium','aluminum');
+  const words=fold(query.trim()).split(/\s+/);
+  return Object.entries(products).filter(([, [name,code]])=>{
+    const terms=fold(name+' '+code+' HS'+code);
+    return words.every(w=>terms.includes(w));
+  }).map(([key,[name,code]])=>[key,key==='all'?name:name+' · HS '+code])
+    .sort(([a,x],[b,y])=>a==='all'?-1:b==='all'?1:x.localeCompare(y,'en-CA'));
+}

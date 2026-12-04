@@ -1,4 +1,4 @@
-import {monthsFor, compare, totals, csv} from './model.mjs';
+import {monthsFor, compare, totals, csv, productOptions} from './model.mjs?v=trade2';
 
 const by = id => document.getElementById(id);
 const nf = new Intl.NumberFormat('en-CA',{maximumFractionDigits:0});
@@ -36,6 +36,10 @@ function drawTable() {
 }
 function drawSeries() {
   const code=by('destination').value, end=by('month').value;
+  const url = new URL(location.href);
+  for (const id of ['province','product','month','mode','destination']) url.searchParams.set(id,by(id).value);
+  by('permalink').href=url;
+  history.replaceState(null,'',url);
   const months=edition.months.filter(m=>m<=end);
   const points=months.map(month=>{
     const {countries,total}=totals(data,[month]);
@@ -70,10 +74,13 @@ function display() {
   const historyCodes=new Set(report.rows.map(r=>r.code));
   for (const m of edition.months.filter(m=>m<=month)) for(const c of Object.keys(data[m]||{})) historyCodes.add(c);
   options('destination',[...historyCodes].map(c=>[c,edition.countries[c]]).sort((a,b)=>a[1].localeCompare(b[1])),top?.code);
+  if (historyCodes.has(by('destination').dataset.preferred)) by('destination').value=by('destination').dataset.preferred;
+  delete by('destination').dataset.preferred;
   drawSeries();
   text('edition','Data '+range(edition.months)+' · Source retrieved '+edition.retrieved+' · Nominal CAD');
 }
 async function update() {
+  if (!edition || !by('product').value) return;
   const key=by('province').value+'-'+by('product').value;
   const id=++request;
   by('result').hidden=true;
@@ -89,7 +96,19 @@ async function update() {
     if (id===request) text('edition','Trade values could not be loaded. Reload this page or try another product.');
   }
 }
+function filter(preferred=by('product').value) {
+  if(!edition)return;
+  const items=productOptions(edition.products,by('find').value);
+  options('product',items,preferred);
+  text('found',items.length ? items.length+' of '+Object.keys(edition.products).length+' selections. Choose a product below.' : 'No matching products. Try a shorter name or clear the filter.');
+  by('product').disabled=!items.length;
+  if(!items.length){request++;by('result').hidden=true;text('edition','');}
+}
+by('find').oninput=()=>{filter();update();};
+by('clear').onclick=()=>{by('find').value='';filter();update();};
+for(const button of document.querySelectorAll('[data-good]'))button.onclick=()=>preset(button.dataset.place,button.dataset.good);
 function preset(province,product) {
+  by('find').value='';filter(product);
   by('province').value=province;
   by('product').value=product;
   update();
@@ -110,13 +129,14 @@ by('download').addEventListener('click',()=>{
 try {
   edition=await getJSON('./data/edition.json');
   options('province',Object.entries(edition.provinces).sort((a,b)=>a[1].localeCompare(b[1])),'NS');
-  options('product',Object.entries(edition.products).map(([id,[label]])=>[id,label]).sort((a,b)=>a[1].localeCompare(b[1])),'lobster');
+  filter('lobster');
   options('month',edition.months.toReversed().map(m=>[m,date(m)]),edition.months.at(-1));
   const params = new URLSearchParams(location.search);
   for (const key of ['province','product','month','mode']) {
     const value=params.get(key);
     if (value && [...by(key).options].some(option=>option.value===value)) by(key).value=value;
   }
+  by('destination').dataset.preferred=params.get('destination')||'';
   await update();
 } catch {
   text('edition','The saved edition could not be loaded. Reload this page to try again.');

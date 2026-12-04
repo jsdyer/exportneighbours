@@ -5,6 +5,7 @@ import json
 import shutil
 from collections import defaultdict
 from pathlib import Path
+from provinces import publish as publish_provinces
 from markets import publish_markets
 
 LANDING = 'https://coolcode.ca/exportneighbours/'
@@ -32,13 +33,14 @@ def prepare(data, stage):
     for p in meta['provinces']:
         for k in meta['products']:
             (target / f'{p}-{k}.json').write_text(json.dumps(records[p,k], separators=(',',':')))
+    publish_provinces(data, stage)
     publish_markets(stage, meta, records)
     for name in ('edition.json','exports.csv.gz'):
         shutil.copyfile(data / name, target / name)
     return {
         '@context':'https://schema.org', '@type':'Dataset', 'name':'Export Neighbours monthly Canadian domestic merchandise exports',
         'url': LANDING, 'identifier': LANDING+'#monthly-exports',
-        'description': 'Monthly Canadian customs-basis domestic export values in nominal CAD by province or territory of origin and destination. Includes all merchandise and eight selected Harmonized System product groupings. The archive starts in January 2023.',
+        'description': 'Monthly Canadian customs-basis domestic export values in nominal CAD by province or territory of origin and destination. Includes all merchandise and selected Harmonized System chapters, headings and commodities. The archive starts in January 2023.',
         'creator': {'@type':'Organization','name':'CoolCode','url':'https://coolcode.ca/'},
         'isBasedOn': SOURCE, 'license': LICENSE, 'spatialCoverage':'Canada',
         'temporalCoverage': meta['start']+'/'+meta['end'], 'dateModified':meta['retrieved'],

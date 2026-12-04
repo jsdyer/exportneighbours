@@ -3,29 +3,27 @@
 [Explore export destinations on CoolCode](https://coolcode.ca/exportneighbours/)
 
 <!-- coolcode:guide -->
-Choose a province, product and month to see where its domestic exports went. Compare a single month or January through the selected month with the same period one year earlier. Follow one destination’s share across months, inspect the CAD values behind the chart, or download every destination in your comparison. The Nova Scotia preset covers live, fresh or chilled lobster. The British Columbia preset covers five softwood lumber codes.
-Destination guides rank each place’s year-to-date markets and reopen the same product and period in the explorer.
+Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
 <!-- /coolcode:guide -->
 
-## What goes into a share
+## Trade within Canada
+
+[Compare interprovincial exports](https://coolcode.ca/exportneighbours/interprovincial/). The two annual tables describe different questions. Both use millions of Canadian dollars.
+
+- [Statistics Canada Table 36-10-0222-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610022201) supplies exports to other provinces, with separate goods and services series. The view begins in 1999 so Nunavut and the Northwest Territories have separate entries. Use the published Canada total. For each province or territory you can also compare volumes in chained 2017 dollars. Chained amounts need not add up. The table has no corresponding national chained series.
+- [Table 12-10-0088-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210008801) supplies origin-to-destination estimates at current basic prices from 2007. We use each origin’s “To” rows for other provinces and territories. Product names and IDs follow that table. Comparison years and coverage can differ from the annual accounts. The 2014 revision affects comparisons across that boundary.
+
+Missing route entries remain unavailable. Recorded zeros may reflect rounding. Growth is unavailable when the starting value is zero. A change in annual sales cannot identify the effect of a policy. Timing, price changes, demand and other events all matter. Each link stores the selection and each CSV gives the full series with source and retrieval date.
+
+## What goes into an international share
 
 The source is Statistics Canada’s [Canadian International Merchandise Trade domestic exports files](https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde), using customs-basis values in current Canadian dollars. The province or territory of origin identifies where the goods were produced. The destination is the last country known when the goods were exported. Re-exports are excluded. A destination share describes trade value. Prices and quantities can both change.
 
 Each period sums monthly export values to every destination for the same origin and product, including smaller destinations hidden in the initial eight-row view. A destination without a reported row contributes no recorded dollars. A share is available only when its denominator is positive. January through September is compared with January through September a year earlier, including when later months of that prior year are available. The first year has no prior-period comparison. A change from 40% to 45% is a five-percentage-point gain. Revisions in the annual source archives replace previous values.
 
-| Product | Included HS codes |
-| --- | --- |
-| Live, fresh or chilled lobster | 030632 |
-| Frozen lobster | 030612 |
-| Prepared or preserved lobster | 160530 |
-| Softwood lumber | 440711, 440712, 440713, 440714, 440719 |
-| Wheat and meslin | 1001, all HS6 descendants |
-| Crude petroleum oils | 2709, all HS6 descendants |
-| Fish, crustaceans and other aquatic invertebrates | 03 |
-| Wood, wood articles and wood charcoal | 44 |
-| All merchandise | All HS2 chapters |
+[The product list](scripts/products.py) defines each selection by its Harmonized System (HS) codes. Short names help with discovery. The results show the precise codes. For example, Quebec maple products cover maple sugar and maple syrup together (170220). The softwood selection combines 440711, 440712, 440713, 440714 and 440719. The lobster selections exclude rock lobster and crawfish.
 
-Each row is a separate selection. Broad chapters overlap the more specific selections. The lobster presets exclude rock lobster and crawfish. All merchandise and the two chapter selections use the HS2 file. Other selections use the HS6 file. US state rows are summed to the United States. We never sum the HS2, HS6 and HS8 files together.
+The current list has 129 choices including all merchandise. Each is a separate selection. A detailed commodity can also contribute to a broader heading, chapter and overall total. Never add overlapping groups. All merchandise and the broad two-digit chapters come from the HS2 file. Four-digit headings and six-digit commodities use the HS6 file. US state rows are summed to the United States. We never sum the HS2, HS6 and HS8 files together.
 
 ## Data and reuse
 
@@ -41,7 +39,7 @@ seconds. HTTP 403/429 responses are left to the independent watchdog's later ret
 they are not hammered within a run. Diagnostics name the archive URL, response type
 and bytes received without logging response bodies. Failed attempts leave the last
 published edition and its retrieval date unchanged. `--cache DIR` accepts validated
-`YYYY.zip` archives; invalid supplied archives fail clearly and are not overwritten.
+`YYYY.zip` archives; invalid supplied archives fail clearly and are not overwritten. For a completely offline refresh, include the two Statistics Canada whole-table CSV archives as `36100222.zip` and `12100088.zip`. The weekly job checks both annual tables along with the monthly customs files. The build validates coverage and dates before replacing the snapshots and splits the route data by origin for browser use.
 
 Use Python 3.12 and Node.js 22+. Run `python3 scripts/refresh.py` to retrieve and validate the official archives, or use the committed edition for an offline build. Run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, then `python3 scripts/build.py`. Serve `dist/` locally. For the browser checks install the Playwright dependency from `tests/browser-requirements.txt` and Chromium, then run `python3 tests/browser_smoke.py`. You can set `CHROMIUM_PATH` to a local Chromium executable. The published HTML includes static Dataset structured data pointing to the compressed CSV.
 

@@ -20,3 +20,23 @@ test('no reported total or prior data yields unavailable shares',()=>{
 test('CSV quotes commas, quotes and missing fields',()=>{
   assert.equal(csv([['A, B','"C"',null]]),'"A, B","""C""",""\r\n');
 });
+
+import {productOptions} from '../web/model.mjs';
+import {delta,select} from '../web/interprovincial/series.mjs';
+test('product search supports words, alternate spelling and codes',()=>{
+  const items={metal:['Aluminum articles','76'],car:['Electric cars','870380']};
+  assert.equal(productOptions(items,'aluminium')[0][0],'metal');
+  assert.equal(productOptions(items,'HS8703 cars')[0][0],'car');
+  assert.equal(productOptions(items,'lobster').length,0);
+});
+test('published zeros and missing pairs remain distinct and units stay separate',()=>{
+  const data={places:{CA:'Canada',BC:'BC',AB:'AB',NS:'NS'},years:[2024,2025],routeYears:[2022,2023],
+    pairs:{'BC-AB-1':{2023:0},'BC-NS-1':{2022:30,2023:20}},totals:{'BC-real-1':{2024:50,2025:60}}};
+  const choice={mode:'routes',origin:'BC',dest:'AB',product:'1',price:'real',start:2022,end:2023};
+  const result=select(data,choice);
+  assert.deepEqual(result.years,[[2022,null],[2023,0]]);
+  assert.deepEqual(result.ranking.map(r=>r.place),['NS','AB']);
+  assert.equal(result.selected.amount,null);
+  assert.deepEqual(delta(0,9),{amount:9,percent:null});
+  assert.equal(select(data,{...choice,mode:'totals',start:2024,end:2025}).selected.percent,20);
+});

@@ -1,5 +1,5 @@
 {
-  "count": 85828,
+  "count": 588248,
   "countries": {
     "AD": "Andorra",
     "AE": "United Arab Emirates",
@@ -317,6 +317,486 @@
       "Frozen lobster",
       "030612"
     ],
+    "hs01": [
+      "Live animals",
+      "01"
+    ],
+    "hs0102": [
+      "Live cattle and other bovines",
+      "0102"
+    ],
+    "hs02": [
+      "Meat and edible offal",
+      "02"
+    ],
+    "hs0201": [
+      "Beef, fresh or chilled",
+      "0201"
+    ],
+    "hs0202": [
+      "Frozen beef",
+      "0202"
+    ],
+    "hs0203": [
+      "Pork, fresh, chilled or frozen",
+      "0203"
+    ],
+    "hs030214": [
+      "Atlantic and Danube salmon, fresh or chilled, excluding fillets",
+      "030214"
+    ],
+    "hs030312": [
+      "Frozen Pacific salmon other than sockeye, excluding fillets",
+      "030312"
+    ],
+    "hs030441": [
+      "Salmon fillets, fresh or chilled",
+      "030441"
+    ],
+    "hs030481": [
+      "Frozen salmon fillets",
+      "030481"
+    ],
+    "hs030614": [
+      "Frozen crab",
+      "030614"
+    ],
+    "hs030616": [
+      "Frozen cold-water shrimp and prawns",
+      "030616"
+    ],
+    "hs030617": [
+      "Other frozen shrimp and prawns",
+      "030617"
+    ],
+    "hs030633": [
+      "Crab, live, fresh or chilled",
+      "030633"
+    ],
+    "hs030721": [
+      "Scallops, live, fresh or chilled",
+      "030721"
+    ],
+    "hs030722": [
+      "Frozen scallops",
+      "030722"
+    ],
+    "hs04": [
+      "Dairy, eggs, honey and other edible animal products",
+      "04"
+    ],
+    "hs0406": [
+      "Cheese and curd",
+      "0406"
+    ],
+    "hs0409": [
+      "Natural honey",
+      "0409"
+    ],
+    "hs06": [
+      "Plants, cut flowers and foliage",
+      "06"
+    ],
+    "hs07": [
+      "Vegetables, roots and tubers",
+      "07"
+    ],
+    "hs0701": [
+      "Potatoes, fresh or chilled",
+      "0701"
+    ],
+    "hs071310": [
+      "Dried peas",
+      "071310"
+    ],
+    "hs071340": [
+      "Dried lentils",
+      "071340"
+    ],
+    "hs08": [
+      "Fruit, nuts and certain peels",
+      "08"
+    ],
+    "hs080810": [
+      "Fresh apples",
+      "080810"
+    ],
+    "hs080929": [
+      "Fresh cherries other than sour cherries",
+      "080929"
+    ],
+    "hs081040": [
+      "Fresh cranberries, blueberries and other Vaccinium fruit",
+      "081040"
+    ],
+    "hs09": [
+      "Coffee, tea, maté and spices",
+      "09"
+    ],
+    "hs10": [
+      "Cereals",
+      "10"
+    ],
+    "hs1003": [
+      "Barley",
+      "1003"
+    ],
+    "hs1004": [
+      "Oats",
+      "1004"
+    ],
+    "hs1005": [
+      "Corn (maize)",
+      "1005"
+    ],
+    "hs11": [
+      "Milled products, malt, starches, inulin and wheat gluten",
+      "11"
+    ],
+    "hs12": [
+      "Oilseeds, other seeds and plants, straw and fodder",
+      "12"
+    ],
+    "hs1201": [
+      "Soybeans",
+      "1201"
+    ],
+    "hs1205": [
+      "Canola and other rape or colza seeds",
+      "1205"
+    ],
+    "hs15": [
+      "Fats, oils and waxes",
+      "15"
+    ],
+    "hs1514": [
+      "Canola, other rape, colza and mustard oils and fractions",
+      "1514"
+    ],
+    "hs16": [
+      "Prepared meat, seafood and insects",
+      "16"
+    ],
+    "hs17": [
+      "Sugar and sugar confectionery",
+      "17"
+    ],
+    "hs170220": [
+      "Maple sugar and maple syrup",
+      "170220"
+    ],
+    "hs18": [
+      "Cocoa and cocoa preparations",
+      "18"
+    ],
+    "hs19": [
+      "Cereal, flour, starch and milk preparations, baked goods",
+      "19"
+    ],
+    "hs20": [
+      "Prepared fruit, vegetables and nuts",
+      "20"
+    ],
+    "hs200410": [
+      "Frozen prepared potatoes, including fries",
+      "200410"
+    ],
+    "hs21": [
+      "Other food preparations",
+      "21"
+    ],
+    "hs22": [
+      "Beverages, spirits and vinegar",
+      "22"
+    ],
+    "hs2203": [
+      "Malt beer",
+      "2203"
+    ],
+    "hs2204": [
+      "Grape wine and certain grape must",
+      "2204"
+    ],
+    "hs220830": [
+      "Whiskies",
+      "220830"
+    ],
+    "hs23": [
+      "Food industry residues and prepared animal feed",
+      "23"
+    ],
+    "hs25": [
+      "Salt, sulphur, stone, plaster, lime and cement",
+      "25"
+    ],
+    "hs2501": [
+      "Salt, sodium chloride and sea water",
+      "2501"
+    ],
+    "hs26": [
+      "Ores, slag and ash",
+      "26"
+    ],
+    "hs2601": [
+      "Iron ores and concentrates, including roasted iron pyrites",
+      "2601"
+    ],
+    "hs2603": [
+      "Copper ores and concentrates",
+      "2603"
+    ],
+    "hs261310": [
+      "Roasted molybdenum ores and concentrates",
+      "261310"
+    ],
+    "hs27": [
+      "Mineral fuels, oils, related products and electricity",
+      "27"
+    ],
+    "hs2701": [
+      "Coal and solid fuels made from coal",
+      "2701"
+    ],
+    "hs2710": [
+      "Non-crude petroleum oils, related preparations and waste oils",
+      "2710"
+    ],
+    "hs271111": [
+      "Liquefied natural gas (LNG)",
+      "271111"
+    ],
+    "hs271121": [
+      "Natural gas in gaseous form",
+      "271121"
+    ],
+    "hs2716": [
+      "Electricity",
+      "2716"
+    ],
+    "hs28": [
+      "Inorganic chemicals and related compounds",
+      "28"
+    ],
+    "hs29": [
+      "Organic chemicals",
+      "29"
+    ],
+    "hs30": [
+      "Pharmaceuticals",
+      "30"
+    ],
+    "hs31": [
+      "Fertilizers",
+      "31"
+    ],
+    "hs3104": [
+      "Potash and other potassic fertilizers",
+      "3104"
+    ],
+    "hs33": [
+      "Essential oils, perfumes and cosmetics",
+      "33"
+    ],
+    "hs39": [
+      "Plastics and plastic articles",
+      "39"
+    ],
+    "hs40": [
+      "Rubber and rubber articles",
+      "40"
+    ],
+    "hs4011": [
+      "New rubber tires",
+      "4011"
+    ],
+    "hs440131": [
+      "Wood pellets",
+      "440131"
+    ],
+    "hs4403": [
+      "Rough wood, including logs",
+      "4403"
+    ],
+    "hs4407": [
+      "Sawn or chipped wood over 6 mm thick",
+      "4407"
+    ],
+    "hs4412": [
+      "Plywood and similar laminated wood",
+      "4412"
+    ],
+    "hs47": [
+      "Pulp, recovered paper and paperboard",
+      "47"
+    ],
+    "hs4703": [
+      "Chemical wood pulp, soda or sulphate, excluding dissolving grades",
+      "4703"
+    ],
+    "hs48": [
+      "Paper, paperboard and related articles",
+      "48"
+    ],
+    "hs4801": [
+      "Newsprint in rolls or sheets",
+      "4801"
+    ],
+    "hs49": [
+      "Books, newspapers and other printed matter",
+      "49"
+    ],
+    "hs4901": [
+      "Printed books, brochures and similar matter",
+      "4901"
+    ],
+    "hs61": [
+      "Knitted or crocheted apparel and accessories",
+      "61"
+    ],
+    "hs62": [
+      "Other apparel and clothing accessories",
+      "62"
+    ],
+    "hs64": [
+      "Footwear and related goods",
+      "64"
+    ],
+    "hs69": [
+      "Ceramics",
+      "69"
+    ],
+    "hs70": [
+      "Glass and glassware",
+      "70"
+    ],
+    "hs71": [
+      "Precious stones and metals, jewellery and coins",
+      "71"
+    ],
+    "hs7108": [
+      "Gold, unwrought, semi-manufactured or powder",
+      "7108"
+    ],
+    "hs72": [
+      "Iron and steel",
+      "72"
+    ],
+    "hs73": [
+      "Iron and steel articles",
+      "73"
+    ],
+    "hs74": [
+      "Copper and copper articles",
+      "74"
+    ],
+    "hs7403": [
+      "Refined copper and copper alloys, unwrought",
+      "7403"
+    ],
+    "hs75": [
+      "Nickel and nickel articles",
+      "75"
+    ],
+    "hs76": [
+      "Aluminum and aluminum articles",
+      "76"
+    ],
+    "hs7601": [
+      "Unwrought aluminum",
+      "7601"
+    ],
+    "hs79": [
+      "Zinc and zinc articles",
+      "79"
+    ],
+    "hs84": [
+      "Machinery, reactors, boilers and mechanical appliances",
+      "84"
+    ],
+    "hs8411": [
+      "Turbojets, turboprops and other gas turbines",
+      "8411"
+    ],
+    "hs8471": [
+      "Computers, data processing machines and units",
+      "8471"
+    ],
+    "hs85": [
+      "Electrical equipment, electronics and parts",
+      "85"
+    ],
+    "hs8507": [
+      "Electric storage batteries and related parts",
+      "8507"
+    ],
+    "hs8542": [
+      "Electronic integrated circuits",
+      "8542"
+    ],
+    "hs86": [
+      "Railway equipment and traffic signals",
+      "86"
+    ],
+    "hs87": [
+      "Road vehicles, tractors and parts",
+      "87"
+    ],
+    "hs8703": [
+      "Passenger cars and other passenger vehicles, excluding buses",
+      "8703"
+    ],
+    "hs870380": [
+      "Electric-only passenger cars and similar vehicles",
+      "870380"
+    ],
+    "hs8704": [
+      "Goods vehicles, including trucks",
+      "8704"
+    ],
+    "hs8708": [
+      "Motor vehicle parts and accessories",
+      "8708"
+    ],
+    "hs88": [
+      "Aircraft, spacecraft and parts",
+      "88"
+    ],
+    "hs8802": [
+      "Aircraft and spacecraft, excluding unmanned aircraft of HS 8806",
+      "8802"
+    ],
+    "hs89": [
+      "Ships, boats and floating structures",
+      "89"
+    ],
+    "hs8903": [
+      "Pleasure and sport boats",
+      "8903"
+    ],
+    "hs90": [
+      "Optical, measuring, medical and related instruments",
+      "90"
+    ],
+    "hs92": [
+      "Musical instruments and parts",
+      "92"
+    ],
+    "hs94": [
+      "Furniture, bedding, lighting and prefabricated buildings",
+      "94"
+    ],
+    "hs9403": [
+      "Other furniture and parts",
+      "9403"
+    ],
+    "hs95": [
+      "Toys, games and sports equipment",
+      "95"
+    ],
+    "hs97": [
+      "Art, collectibles and antiques",
+      "97"
+    ],
     "lobster": [
       "Lobster, live, fresh or chilled",
       "030632"
@@ -357,7 +837,7 @@
     "SK": "Saskatchewan",
     "YT": "Yukon"
   },
-  "retrieved": "2026-11-22",
+  "retrieved": "2026-12-04",
   "sources": [
     "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Dom_Exp_2023.zip",
     "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Dom_Exp_2024.zip",

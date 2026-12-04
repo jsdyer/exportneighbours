@@ -1,7 +1,7 @@
 {
   "id": "exportneighbours",
   "title": "Export Neighbours",
-  "description": "Explore where Canadian provinces send lobster, lumber and other domestic exports, and see which destinations gain or lose share.",
+  "description": "Track trade between Canadian provinces and territories, or see where Canada sells products from lobster and maple syrup to cars and natural gas.",
   "category": "money",
   "tags": [
     "exports",
@@ -10,7 +10,15 @@
     "Nova Scotia",
     "British Columbia",
     "lobster",
-    "softwood lumber"
+    "softwood lumber",
+    "interprovincial trade",
+    "internal trade",
+    "trade barriers",
+    "maple syrup",
+    "canola",
+    "potash",
+    "cars",
+    "merchandise"
   ],
   "icon": "chart-candlestick",
   "url": "/exportneighbours/",
@@ -20,7 +28,7 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Weekly",
-    "detail": "Statistics Canada customs records show monthly domestic export value by province of origin, product and destination.",
+    "detail": "Statistics Canada reports monthly merchandise exports abroad, annual interprovincial totals and older province-to-province flows by product.",
     "probes": [
       {
         "label": "Trade data retrieved",
@@ -43,6 +51,20 @@
         ],
         "end_path": [
           "end"
+        ]
+      },
+      {
+        "label": "Latest interprovincial totals",
+        "url": "https://coolcode.ca/exportneighbours/interprovincial/annual.json",
+        "path": [
+          "latest"
+        ]
+      },
+      {
+        "label": "Latest province pairs",
+        "url": "https://coolcode.ca/exportneighbours/interprovincial/annual.json",
+        "path": [
+          "routeLatest"
         ]
       }
     ]

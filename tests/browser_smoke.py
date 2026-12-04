@@ -16,6 +16,56 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_trade(page, base, screenshots=None):
+    page.goto(base)
+    page.locator('#ranking tr').first.wait_for()
+    assert page.locator('#product option').count() >= 125
+    page.fill('#find','maple syrup')
+    page.wait_for_function("document.querySelector('#definition').textContent.includes('170220')")
+    assert page.input_value('#product') == 'hs170220'
+    page.fill('#find','no-such-product')
+    assert page.locator('#result').is_hidden()
+    page.click('[data-place="ON"]')
+    page.wait_for_function("document.querySelector('#definition').textContent.includes('8703')")
+    page.locator('#destination option').first.wait_for(state='attached')
+    page.select_option('#destination',index=0)
+    selected=page.input_value('#destination')
+    page.reload()
+    page.locator('#ranking tr').first.wait_for()
+    assert page.input_value('#destination') == selected
+    page.click('a[href="./interprovincial/"]')
+    page.wait_for_selector('#heading')
+    assert page.locator('#ranking tr').count()==13
+    assert page.locator('#price option').count()==1
+    page.click('#breadth summary')
+    assert page.locator('#breadth li a').count()==10
+    page.click('#ns')
+    assert page.locator('#breadth').is_hidden()
+    assert page.input_value('#price')=='real'
+    page.click('#bc')
+    page.wait_for_selector('#heading')
+    assert page.inner_text('#heading')=='British Columbia → Alberta'
+    assert page.locator('#ranking tr').count()==12
+    assert page.locator('#product option').count()>=50
+    page.select_option('#end','2023')
+    page.select_option('#start','2019')
+    assert page.input_value('#end')=='2023'
+    with page.expect_download() as download:
+        page.click('#save')
+    assert '12-10-0088-01' in download.value.path().read_text()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if screenshots:
+        page.screenshot(path=str(screenshots/f'route-{page.viewport_size["width"]}.png'))
+    page.click('#swap')
+    page.wait_for_selector('#heading')
+    assert page.inner_text('#heading')=='Alberta → British Columbia'
+    page.select_option('#product','3')
+    page.reload()
+    page.wait_for_selector('#heading')
+    assert page.input_value('#product')=='3' and page.input_value('#start')=='2019'
+    assert page.inner_text('#heading')=='Alberta → British Columbia'
+
+
 def main():
     screenshots = ROOT / "browser-checks"
     screenshots.mkdir(exist_ok=True)
@@ -49,6 +99,9 @@ def main():
                 overflowing = page.evaluate("""Array.from(document.querySelectorAll('body *')).filter(el => el.getBoundingClientRect().right > innerWidth && !el.closest('.tablewrap')).map(el => el.tagName + '#' + el.id)""")
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), overflowing
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
+                for width in (320,1280):
+                    page.set_viewport_size({"width":width,"height":920})
+                    check_trade(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: trade presets, date ranges, file export and mobile layout")
