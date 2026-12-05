@@ -3,7 +3,7 @@
 [Explore export destinations on CoolCode](https://coolcode.ca/exportneighbours/)
 
 <!-- coolcode:guide -->
-Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
+Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. Select a destination in the ranking to see its monthly share and share the comparison link. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
 <!-- /coolcode:guide -->
 
 ## Trade within Canada

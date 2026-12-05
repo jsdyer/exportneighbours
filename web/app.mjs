@@ -30,12 +30,39 @@ function cellrow(values) {
 }
 function drawTable() {
   const rows=expanded ? report.rows : report.rows.slice(0,8);
-  by('ranking').replaceChildren(...rows.map(r=>cellrow([edition.countries[r.code],money(r.value),pct(r.share),pp(r.change)])));
+  by('ranking').replaceChildren(...rows.map(r=>{
+    const row=cellrow(['',money(r.value),pct(r.share),pp(r.change)]);
+    const button=document.createElement('button');
+    button.textContent=edition.countries[r.code];
+    button.className='market';
+    button.dataset.code=r.code;
+    button.addEventListener('click',()=>{
+      by('destination').value=r.code;
+      drawSeries();
+      by('history').focus();
+      by('history').scrollIntoView();
+    });
+    row.cells[0].append(button);
+    if(r.share!==null){
+      const track=document.createElement('span');
+      track.className='share-track';
+      track.style.setProperty('--share',Math.max(0,Math.min(100,r.share))+'%');
+      row.cells[2].append(track);
+    }
+    return row;
+  }));
+  markDestination(by('destination').value);
   by('more').hidden=report.rows.length<=8;
   text('more',expanded ? 'Show top eight' : 'Show all '+report.rows.length+' destinations');
 }
+function markDestination(code){
+  for(const button of by('ranking').querySelectorAll('.market')){
+    button.setAttribute('aria-current',String(button.dataset.code===code));
+  }
+}
 function drawSeries() {
   const code=by('destination').value, end=by('month').value;
+  markDestination(code);
   const url = new URL(location.href);
   for (const id of ['province','product','month','mode','destination']) url.searchParams.set(id,by(id).value);
   by('permalink').href=url;

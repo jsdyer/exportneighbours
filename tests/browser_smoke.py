@@ -19,6 +19,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def check_trade(page, base, screenshots=None):
     page.goto(base)
     page.locator('#ranking tr').first.wait_for()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    destination=page.locator('#ranking .market').nth(1)
+    destination.click()
+    assert page.input_value('#destination') == destination.get_attribute('data-code')
+    assert destination.get_attribute('aria-current') == 'true'
+    assert page.evaluate("document.activeElement.id") == 'history'
+    assert page.locator('.share-track').count()
     assert page.locator('#product option').count() >= 125
     page.fill('#find','maple syrup')
     page.wait_for_function("document.querySelector('#definition').textContent.includes('170220')")

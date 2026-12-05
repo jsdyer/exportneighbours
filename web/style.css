@@ -6,3 +6,39 @@
 .find input{font:inherit;font-weight:400;font-size:1rem;padding:.55rem .7rem;border-radius:5px;border:1px solid #78918e;min-width:0;width:100%}
 #found{margin:.35rem 0 .75rem;font-size:.9rem}
 @media(max-width:740px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.controls label:nth-child(-n+2){grid-column:1/-1}}
+
+/* Shipping manifest */
+:root{--ink:#102946;--paper:#f3f6fa;--line:#ccd9e4;--teal:#125692;--coral:#aa4808}
+.frame{max-width:78rem;width:min(94%,78rem)}
+header{background:#102946;color:white;padding:1.25rem 0;border-color:#ffad55}
+header .frame{padding-left:clamp(5rem,10vw,8rem);background:url(cargo.svg) left center/clamp(3.8rem,8vw,6rem) auto no-repeat}
+header .brand{color:#ffca92}
+header p{margin:.5rem 0 0;font-size:1.05rem}
+h1,h2{font-family:system-ui,sans-serif;font-weight:750;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,5vw,3.9rem);margin:.45rem 0}
+h2{font-size:clamp(1.4rem,2.4vw,2rem)}
+.switch,.metrics{background:#e3effb}
+.switch{border-color:#dd731b}
+.workspace{margin-top:1rem;display:grid;gap:1rem;align-items:start;grid-template-columns:minmax(18rem,29%) minmax(0,1fr)}
+.workspace section{background:white;padding:clamp(.85rem,2vw,1.6rem);border:1px solid var(--line);margin-bottom:1rem}
+.workspace .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.workspace .controls label:nth-child(-n+2){grid-column:1/-1}
+.workspace .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.workspace .metrics strong{font-size:clamp(1.1rem,1.55vw,1.45rem);overflow-wrap:anywhere}
+.workspace button{background:#eff6ff;border-color:#8da9c5}
+.workspace .quick button{font-size:.88rem;text-align:left}
+.workspace button:hover,.workspace button:focus-visible{background:#ffe4c4}
+.workspace .market{color:var(--teal);background:transparent;padding:.35rem 0;text-align:left;text-decoration:underline;text-underline-offset:.18em;border:none}
+.workspace tr:has(.market[aria-current=true]){background:#fff1df}
+.share-track{display:block;width:clamp(3rem,8vw,8rem);height:.4rem;margin:.3rem 0 0 auto;background:linear-gradient(to right,#1564a4 var(--share),#dce7f0 var(--share))}
+#history{scroll-margin:1rem}
+@media(max-width:900px){
+ .workspace{display:block}
+ .workspace .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ header .frame{padding:0;background-position:left top;background-size:2.6rem}
+ header .brand:first-child{display:inline-block;margin-left:3.2rem;line-height:2.6rem}
+ .workspace .quick{gap:.35rem}
+ .workspace .quick button{flex:1 1 42%}
+}
