@@ -27,6 +27,9 @@ jobs:
       - name: Refresh the published trade edition
         if: github.event_name != 'pull_request'
         run: python3 scripts/refresh.py
+      - name: Check provincial trade with U.S. states
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/states.py
       - name: Test the application
         run: node --test tests/*.test.mjs
       - name: Test the builder

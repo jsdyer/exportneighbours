@@ -1,7 +1,7 @@
 {
   "id": "exportneighbours",
   "title": "Export Neighbours",
-  "description": "Track trade between Canadian provinces and territories, or see where Canada sells products from lobster and maple syrup to cars and natural gas.",
+  "description": "Compare Canadian trade with individual U.S. states since 1990, follow goods to overseas markets and trace trade between provinces.",
   "category": "money",
   "tags": [
     "exports",
@@ -18,7 +18,12 @@
     "canola",
     "potash",
     "cars",
-    "merchandise"
+    "merchandise",
+    "U.S. states",
+    "imports",
+    "Michigan",
+    "cross-border trade",
+    "customs"
   ],
   "icon": "chart-candlestick",
   "url": "/exportneighbours/",
@@ -28,7 +33,7 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Weekly",
-    "detail": "Statistics Canada reports monthly merchandise exports abroad, annual interprovincial totals and older province-to-province flows by product.",
+    "detail": "Statistics Canada reports monthly domestic exports and imports by U.S. state, export destinations worldwide and annual interprovincial trade.",
     "probes": [
       {
         "label": "Trade data retrieved",
@@ -65,6 +70,23 @@
         "url": "https://coolcode.ca/exportneighbours/interprovincial/annual.json",
         "path": [
           "routeLatest"
+        ]
+      },
+      {
+        "label": "U.S. state trade checked",
+        "url": "https://coolcode.ca/exportneighbours/states/edition.json",
+        "path": [
+          "checked"
+        ]
+      },
+      {
+        "label": "U.S. state trade months",
+        "url": "https://coolcode.ca/exportneighbours/states/edition.json",
+        "path": [
+          "start"
+        ],
+        "end_path": [
+          "end"
         ]
       }
     ]

@@ -4,7 +4,22 @@
 
 <!-- coolcode:guide -->
 Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. Select a destination in the ranking to see its monthly share and share the comparison link. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
+Open U.S. states to compare two partners over the same months each year. Try Ontario transport equipment, compare Michigan and Ohio, then switch to shares. Move the year slider to inspect individual months. Reverse direction to see imports by Canadian customs clearance. Choose a state or a goods section in the ranking to redraw the history.
 <!-- /coolcode:guide -->
+
+## Trade by U.S. state
+
+[Compare Canadian trade with individual U.S. states](https://coolcode.ca/exportneighbours/states/). [Statistics Canada Table 12-10-0099-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210009901) supplies monthly customs values from January 1990. Domestic exports use Canadian production origin and the last known U.S. destination. Imports use U.S. production origin and Canadian customs clearance. Neither direction identifies freight routes or the point of final use. Re-exports and services are excluded. These series should not be subtracted to calculate an official trade balance.
+
+The explorer covers all 50 states, Washington D.C., the residual category, the national U.S. total, Canada and every province and territory. The combined Northwest Territories including Nunavut ends in March 1999. Separate series start in April 1999. A year is shown only when its selected months fit within that geography’s dates. A missing month leaves the period unavailable. The chart compares full calendar years, January through a chosen month, or that month alone. A state’s share uses the published all-U.S. figure for the same area, direction, months and product. Section shares use the published all-goods figure on that route. A zero denominator gives no share. State ranking changes are dollar differences between the two endpoints. Prices and exchange rates affect all current-dollar comparisons.
+
+The source reports thousands of nominal CAD. The browser multiplies by 1,000 exactly once. A published zero can reflect rounding. The 21 product labels shorten Harmonized System sections. Full descriptions appear beside the selector and in downloads. Monthly CSV covers both selected states and the published U.S. total for the selected months. Ranking CSV includes every listed partner. Share links preserve the filters and the highlighted year in the URL fragment. Only the selected geography and direction determine the saved data file fetched from CoolCode.
+
+### Reproducing the state data
+
+The existing Tuesday workflow runs `python3 scripts/states.py` after the international and internal trade refresh. No key is required. The collector checks [StatCan WDS](https://www150.statcan.gc.ca/t1/wds/rest/getCubeMetadata) with product ID 12100099. A matching reference period and release date reuse the validated snapshot and update the check date. On a new release it downloads the [full English ZIP](https://www150.statcan.gc.ca/n1/tbl/csv/12100099-eng.zip). To force a rebuild, pass `--archive /path/to/12100099-eng.zip` for the matching published release. The collector uses Python 3, system unzip and a C++17 compiler supplied on the Linux runner. The ordinary offline build needs Python only.
+
+The source CSV exceeds 3 GB uncompressed. A streaming reader in `scripts/states.cpp` selects domestic exports (coordinate 2) and total imports (4), preserving geography, HS section and partner coordinates. It rejects unexpected units, changed precision and duplicate cells. Empty or suppressed values stay null. The refresh validates dimensions, endpoints, series counts and the ZIP integrity before packaging compressed JSON. A failed refresh leaves the last successful deployment online. The offline builder checks SHA-256 for each geography and direction before publishing. Arrays follow the source’s order of sections, then partners, then month from January 1990, with zero-based indices. The [published catalogue](https://coolcode.ca/exportneighbours/states/edition.json) includes labels, endpoints and release dates. Adapted under the [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence).
 
 ## Trade within Canada
 

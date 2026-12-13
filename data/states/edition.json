@@ -1,0 +1,258 @@
+{
+  "start": "1990-01",
+  "end": "2026-10",
+  "months": 442,
+  "released": "2026-12-08",
+  "checked": "2026-12-13",
+  "source": "https://www150.statcan.gc.ca/n1/tbl/csv/12100099-eng.zip",
+  "areas": {
+    "CA": "Canada",
+    "NL": "Newfoundland and Labrador",
+    "PE": "Prince Edward Island",
+    "NS": "Nova Scotia",
+    "NB": "New Brunswick",
+    "QC": "Quebec",
+    "ON": "Ontario",
+    "MB": "Manitoba",
+    "SK": "Saskatchewan",
+    "AB": "Alberta",
+    "BC": "British Columbia",
+    "YT": "Yukon",
+    "NTNU": "Northwest Territories including Nunavut",
+    "NT": "Northwest Territories",
+    "NU": "Nunavut"
+  },
+  "states": {
+    "US": "Total United States",
+    "AK": "Alaska",
+    "AL": "Alabama",
+    "AR": "Arkansas",
+    "AZ": "Arizona",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DC": "District of Columbia",
+    "DE": "Delaware",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "IA": "Iowa",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "MA": "Massachusetts",
+    "MD": "Maryland",
+    "ME": "Maine",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MO": "Missouri",
+    "MS": "Mississippi",
+    "MT": "Montana",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "NE": "Nebraska",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NV": "Nevada",
+    "NY": "New York",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VA": "Virginia",
+    "VT": "Vermont",
+    "WA": "Washington, State",
+    "WI": "Wisconsin",
+    "WV": "West Virginia",
+    "WY": "Wyoming",
+    "OT": "Other states"
+  },
+  "products": [
+    "Total Harmonized System (HS) sections",
+    "I - Live animals and animal products",
+    "II - Vegetable products",
+    "III - Animal or vegetable fats and oils and their cleavage products, prepared edible fats, animal or vegetable waxes",
+    "IV - Prepared foodstuffs, beverages, spirits and vinegar, tobacco and manufactures tobacco substitutes",
+    "V - Mineral products",
+    "VI - Products of the chemical or allied industries",
+    "VII - Plastics and articles thereof, rubber and articles thereof",
+    "VIII - Raw hides and skins, leather, furskins and articles thereof, saddlery and harness, travel goods, handbags and similar containers, articles of animal gut (other than silk-worm gut)",
+    "IX - Wood and articles of wood, wood charcoal, cork and articles of cork, manufactures of straw, of esparto or of other plaiting materials, basketware and wickerwork",
+    "X - Pulp of wood or of other fibrous cellulosic material, recovered (waste and scrap) paper or paperboard",
+    "XI - Textiles and textile articles",
+    "XII - Footwear, headgear, umbrellas, sun umbrellas, walking-sticks, seat-sticks, whips, riding-crops and parts thereof, prepared feathers and articles made therewith, artificial flowers, articles of human hair",
+    "XIII - Articles of stone, plaster, cement, asbestos, mica or similar materials, ceramic products, glass and glassware",
+    "XIV - Natural or cultured pearls, precious or semi-precious stones, precious metals, metals clad with precious metal and articles thereof, imitation jewellery, coin",
+    "XV - Base metals and articles of base metal",
+    "XVI - Machinery and mechanical appliances, electrical equipment, parts thereof, sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles",
+    "XVII - Vehicles, aircraft, vessels and associated transport equipment",
+    "XVIII - Optical, photographic, cinematographic, measuring, checking, precision, medical or surgical instruments and apparatus, clocks and watches, musical instruments, parts and accessories thereof",
+    "XIX - Arms and ammunition, parts and accessories thereof",
+    "XX - Miscellaneous manufactured articles",
+    "XXI - Works of art, collectors' pieces and antiques"
+  ],
+  "count": 14171564,
+  "suppressedOrBlank": 0,
+  "files": {
+    "CA-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "0d06f862c11030ed04173dcfe27e3dae8d12ed8071dc947be5229aca403b2a68"
+    },
+    "CA-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "25f14a5ab38f1126e0359b9aeeef1490d9c52513545f36d64b3e1622ad22c971"
+    },
+    "NL-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "1a2234aa71774e70e2e55ba2cf98cd2fdf224bc001443987d666ab01f6e13d75"
+    },
+    "NL-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "b2c4d4f6793fe3bfec333460ed02399b4592132058a0f146212db069c4b3d254"
+    },
+    "PE-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "f11e751601393b177dfc273e7c6f76b796678d5378d772581116c5dd14a41a2f"
+    },
+    "PE-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "17eea18549d4238a497414fc51c0332546c6c0a2c56874104b4203a3939296c2"
+    },
+    "NS-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "559d1f41727c1fc45b0bc28856d28a9b9f8f1e8058a37bac4fcea86bdbe0509c"
+    },
+    "NS-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "c84182c6afb9cadf3df65883d0ed26e014365ce11fcdd4a6742dfa71f16d05f7"
+    },
+    "NB-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "7531b2cf1fd87374c42445e7e8ffa704d33598563ba33481ba23b638e839dae3"
+    },
+    "NB-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "79dd01a90b5179c7f0e34389b1421e02f7883f376a9be2689a0188ee3e465ecb"
+    },
+    "QC-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "db9feabc670132c2e4472af05968b32a870361b32bfb55c8135f218a6c2d6a37"
+    },
+    "QC-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "28111fddb584504d27806296318c5b138ff1fed61185b6caf8389ce39eec6dcc"
+    },
+    "ON-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "726b001a3363fd84a605717a9079e5ed365dc3479f99225760d2a082506715c3"
+    },
+    "ON-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "43d5057ebc9f2e9d5ec824a153b18836d9261158389926b7fc9ce20e5b3c717e"
+    },
+    "MB-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "c7605235132ce96cb99cf0a244b667a70cdf75e162dcebbe026c0d72258b4273"
+    },
+    "MB-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "45dcf622ff1a4e891ad12d2a8e7df7f15a815223d5ec714805bdea87cb617297"
+    },
+    "SK-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "d894273246c961959af660c373d41011270447ba4f86e8d4755850addcb6c938"
+    },
+    "SK-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "7edffe8e0d08762e5a484c5f3af138835e19d3ed30c641e5a85365ffd26db53d"
+    },
+    "AB-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "d95ddb641158006a155cabe143a43a4c4614e46c22a5e209b5e17eab729c4c87"
+    },
+    "AB-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "2810b2050cf93dd18d69aefc1abddf292c84632560834424f9641297990aeb33"
+    },
+    "BC-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "6c1aa85f5f0803189795def0e56c2e886c60890c951ece8651baab549afbe0d4"
+    },
+    "BC-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "5e541a4cd6145bc6fe9e288ad7a6d2ff0eeef0b9934d4bcf75f6c90fb9651bdc"
+    },
+    "YT-exports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "a94a05ce87d3cb9be5fc62265ce562257d3a1b426b6bc9da6befe0d70be6f7ac"
+    },
+    "YT-imports.json": {
+      "first": 0,
+      "last": 441,
+      "sha256": "4e6479fc256ed87de4cfe3a8e852ec002118342f376ed74ac71bae944f30b1e4"
+    },
+    "NTNU-exports.json": {
+      "first": 0,
+      "last": 110,
+      "sha256": "d9105c3c07d2ee446936c9e5503e0bd0c0b9f2b898855139af665ba254b39f06"
+    },
+    "NTNU-imports.json": {
+      "first": 0,
+      "last": 110,
+      "sha256": "7cfa18e5bf8d72c9f393cb8c85aeddf24823ef8ece43c134a262ee99a8e1c667"
+    },
+    "NT-exports.json": {
+      "first": 111,
+      "last": 441,
+      "sha256": "e8da5612eef6e30828ef6d0a55e51f50efb0416ea5bff37d9a1a2d9312221a1a"
+    },
+    "NT-imports.json": {
+      "first": 111,
+      "last": 441,
+      "sha256": "7f2c0875273540d1d359c6d00f01df6de126f859ee7b6c6d76e8498b67603332"
+    },
+    "NU-exports.json": {
+      "first": 111,
+      "last": 441,
+      "sha256": "ab1b309521ca664f91aa44c328d8937609d7330c6e5eea4011264bc10b78274d"
+    },
+    "NU-imports.json": {
+      "first": 111,
+      "last": 441,
+      "sha256": "4b2bd84a6f9c1ad5b44827c9c0d75f1eb3fd2dd8eadd251a08b2f8db8491f32b"
+    }
+  }
+}

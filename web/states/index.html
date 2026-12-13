@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canadian trade by U.S. state since 1990 · Export Neighbours</title>
+<meta name="description" content="Compare Canadian provinces’ exports to individual U.S. states and imports from them. Explore monthly customs figures by product since 1990.">
+<link rel="canonical" href="https://coolcode.ca/exportneighbours/states/">
+<link rel="icon" type="image/svg+xml" href="../cargo.svg"><meta name="theme-color" content="#102946"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="states.css">
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script><script type="module" src="explore.mjs"></script>
+</head><body>
+<header><div class="frame"><a class="brand" href="../">← Export Neighbours</a> · <a class="brand" href="https://coolcode.ca/">CoolCode</a>
+<h1>Trade by U.S. state</h1>
+<p>How much of Ontario’s transport equipment goes to Michigan? Has that share changed? Compare two states, then reverse the direction.</p>
+<small id="edition">Statistics Canada · Monthly merchandise trade</small></div></header>
+<main class="frame">
+<nav class="trade-nav" aria-label="Trade views"><a href="../">International exports</a><a href="./" aria-current="page">U.S. states</a><a href="../interprovincial/">Within Canada</a></nav>
+<div class="quick presets">
+<button id="cars">Ontario transport equipment</button>
+<button id="energy">Alberta mineral products</button>
+<button id="wood">B.C. wood products</button>
+<button id="food">Quebec prepared food imports</button>
+</div>
+<p id="status" role="status">Opening the saved trade series…</p><button id="retry" hidden>Retry</button>
+<noscript>Turn on JavaScript to compare states. The source table is linked below.</noscript>
+<div id="app" hidden>
+<div class="workspace">
+<section id="settings" tabindex="-1" aria-labelledby="setup">
+<h2 id="setup">Choose the trade</h2>
+<button class="jump" data-target="history">Skip to chart ↓</button>
+<label>Province or territory<select id="province"></select></label>
+<label>Direction<select id="flow"><option value="exports">Domestic exports to the U.S.</option><option value="imports">Imports from the U.S.</option></select></label>
+<label>Goods<select id="product"></select></label>
+<p id="classification" class="muted"></p>
+<div class="partners">
+<label>First state<select id="state"></select></label>
+<label>Compare with<select id="compare"></select></label>
+</div>
+<label>Chart measure<select id="measure"><option value="value">Value in current CAD</option><option value="share">Share of U.S. total</option></select></label>
+<div class="partners">
+<label>Period<select id="mode"><option value="ytd">Jan through</option><option value="year">Full year</option><option value="month">One month</option></select></label>
+<label id="month-label">Month<select id="month"></select></label>
+<label>From<select id="start"></select></label><label>To<select id="end"></select></label>
+</div>
+<p class="muted" id="window"></p>
+<div class="quick"><button id="reverse">Reverse direction</button><button id="reset">Reset</button></div>
+<button class="jump" data-target="history">Jump to results ↓</button>
+</section>
+<div class="results">
+<section id="history" tabindex="-1">
+<p class="kicker" id="scope"></p><h2 id="heading"></h2>
+<p id="definition"></p>
+<div class="metrics" id="latest" aria-live="polite"></div>
+<p id="finding"></p>
+<div class="tools"><button class="jump" data-target="settings">Change selection ↑</button><a id="share">Link to this comparison</a><button id="download">Download monthly CSV</button></div>
+<h3 id="chart-title"></h3>
+<div id="key"></div>
+<div id="plot"></div>
+<label class="scrub">Explore a year <output id="cursor-year" for="cursor"></output><input type="range" id="cursor" step="1"></label>
+<p id="readout" aria-live="polite"></p>
+<details><summary>Exact figures by year</summary>
+<div class="tablewrap"><table><thead id="fig-head"></thead><tbody id="figures"></tbody></table></div>
+</details>
+</section>
+<section id="season">
+<h2 id="season-title"></h2>
+<p class="muted" id="season-note"></p>
+<div id="monthly"></div>
+</section>
+</div>
+</div>
+<section class="panel" id="detail" aria-labelledby="detail-title">
+<h2 id="detail-title"></h2>
+<p id="rank-scope"></p>
+<div class="split">
+<div>
+<h3 id="market-heading"></h3>
+<label>Rank by<select id="rank"><option value="value">Largest value</option><option value="rise">Largest dollar increase</option><option value="fall">Largest dollar decrease</option></select></label>
+<p class="muted">Select a state to make it the first line in the chart. Changes use the starting year you chose.</p>
+<div id="state-list"></div>
+<button id="more">Show all partners</button> <button id="markets-csv">Download rankings CSV</button>
+</div>
+<div>
+<h3 id="product-heading"></h3>
+<p class="muted" id="product-scope"></p>
+<div id="goods-list"></div>
+<button id="all-goods">Show all sections</button>
+</div>
+</div></section>
+</div>
+<section class="method">
+<h2>How to read the numbers</h2>
+<p><strong>Exports</strong> follow goods from the province where they were made, grown or extracted to their last known U.S. destination. We use domestic exports and exclude re-exports. <strong>Imports</strong> follow the U.S. state of production to the Canadian province where goods cleared customs. Goods can be used elsewhere.</p>
+<p>These are goods values in current Canadian dollars. They do not measure volume, services, traffic at a border crossing or a province’s trade balance. Price movements, exchange rates and revisions can change the figures. HS stands for Harmonized System. Each section combines many products.</p>
+<p>A state’s share uses the published U.S. total for the same Canadian area, direction, goods and months. Canada has its own published series. Other states is a separate source category. Washington state and the District of Columbia are distinct. Annual comparisons require every selected month. A dash means unavailable, including a share with a zero denominator. A recorded zero can reflect rounding to the nearest thousand dollars. Rounded detail may differ from the published total.</p>
+<p>Keep the older combined Northwest Territories and Nunavut series separate from the later series for each territory. The dates offered reflect each geography’s available months.</p>
+<p>Adapted from <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210009901">Statistics Canada, Table 12-10-0099-01</a> under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. <a href="https://www150.statcan.gc.ca/n1/tbl/csv/12100099-eng.zip">Full source ZIP (large)</a> · <a href="edition.json">Edition details</a></p>
+<p>Changing a Canadian area or direction requests its saved data from CoolCode. Other filters are local. Share links contain the displayed selections. No request goes to Statistics Canada unless you follow a source link.</p>
+</section></main><footer class="frame"><a href="../">International exports</a> · <a href="../interprovincial/">Within Canada</a> · <a href="https://github.com/jsdyer/exportneighbours">Source code</a> · <a href="https://coolcode.ca/report/?tool=exportneighbours">Report an issue</a></footer>
+</body></html>

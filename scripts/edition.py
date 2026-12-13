@@ -33,6 +33,8 @@ def prepare(data, stage):
     for p in meta['provinces']:
         for k in meta['products']:
             (target / f'{p}-{k}.json').write_text(json.dumps(records[p,k], separators=(',',':')))
+    from states import publish as publish_states
+    publish_states(data, stage)
     publish_provinces(data, stage)
     publish_markets(stage, meta, records)
     for name in ('edition.json','exports.csv.gz'):

@@ -73,6 +73,57 @@ def check_trade(page, base, screenshots=None):
     assert page.inner_text('#heading')=='Alberta → British Columbia'
 
 
+def check_states(page, base, screenshots):
+    page.goto(base)
+    page.click('a[href="./states/"]')
+    page.wait_for_selector('#plot svg')
+    assert page.input_value('#province')=='ON'
+    assert page.input_value('#state')=='MI'
+    assert 'Michigan' in page.inner_text('#latest')
+    assert page.locator('#figures tr').count()>=37
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.select_option('#measure','share')
+    assert '%' in page.locator('#plot').text_content()
+    page.select_option('#mode','year')
+    page.select_option('#start','2017')
+    page.select_option('#end','2023')
+    assert page.locator('#figures tr').count()==7
+    page.select_option('#compare','MI')
+    assert page.input_value('#state')=='OH'
+    page.locator('#cursor').press('ArrowLeft')
+    assert page.input_value('#cursor')=='2022'
+    assert '2022' in page.inner_text('#season-title')
+    with page.expect_download() as download:page.click('#download')
+    csv=download.value.path().read_text()
+    assert '12-10-0099-01' in csv and '2017-01' in csv and '2023-12' in csv
+    assert len(csv.splitlines())==85
+    page.reload()
+    page.wait_for_selector('#plot svg')
+    assert page.input_value('#start')=='2017' and page.input_value('#state')=='OH'
+    assert page.input_value('#cursor')=='2022'
+    page.click('#reverse')
+    page.wait_for_function("document.querySelector('#definition').textContent.includes('customs clearance')")
+    page.click('#more')
+    assert page.locator('#state-list button').count()==52
+    page.click('#all-goods')
+    assert page.locator('#goods-list button').count()==21
+    page.select_option('#rank','fall')
+    page.locator('#state-list button').first.click()
+    page.locator('#goods-list button').first.click()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.click('#energy')
+    page.wait_for_function("document.querySelector('#heading').textContent.includes('Alberta')")
+    page.locator('#history').scroll_into_view_if_needed()
+    page.screenshot(path=str(screenshots/f'states-{page.viewport_size["width"]}.png'))
+    page.select_option('#province','NTNU')
+    page.wait_for_function("document.querySelector('#heading').textContent.includes('including Nunavut')")
+    assert int(page.input_value('#end'))<=1999
+    page.select_option('#mode','month')
+    page.select_option('#month','3')
+    assert page.input_value('#end')=='1999'
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+
 def main():
     screenshots = ROOT / "browser-checks"
     screenshots.mkdir(exist_ok=True)
@@ -109,6 +160,7 @@ def main():
                 for width in (320,1280):
                     page.set_viewport_size({"width":width,"height":920})
                     check_trade(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
+                    check_states(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: trade presets, date ranges, file export and mobile layout")
