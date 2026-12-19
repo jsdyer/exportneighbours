@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canada’s services mirror · Export Neighbours | CoolCode</title>
+<meta name="description" content="Compare Canadian travel and transport exports with imports recorded by eight trading partners. Find annual matched reports in US dollars from the OECD and WTO.">
+<link rel="canonical" href="https://coolcode.ca/exportneighbours/mirror/">
+<link rel="icon" type="image/svg+xml" href="../cargo.svg">
+<meta name="theme-color" content="#102946">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./mirror.css">
+</head>
+<body>
+<header><div class="frame">
+  <a class="brand" href="https://coolcode.ca/">CoolCode</a> · <a class="brand" href="../">Export Neighbours</a>
+  <h1>Services mirror</h1>
+  <p>When an American visitor pays for a hotel in Canada, Canada records a travel export and the United States records an import. How closely do the two countries’ totals agree?</p>
+</div></header>
+<main class="frame">
+  <nav class="trade-nav" aria-label="Trade views">
+    <a href="../">International exports</a><a href="../states/">U.S. states</a><a href="../interprovincial/">Within Canada</a><a href="./" aria-current="page">Services mirror</a>
+  </nav>
+  <p id="wto-status" role="status">Checking the last WTO update…</p>
+  <p id="loading" role="status">Loading the published data…</p>
+  <section id="compare" aria-labelledby="title" hidden>
+    <div class="pick">
+      <label>Trading partner<select id="partner"></select></label>
+      <label>Canadian service<select id="service"><option value="SD">Travel</option><option value="SC">Transport</option></select></label>
+      <label>Matched year<select id="year"></select></label>
+      <label id="edition-control" hidden>Source<select id="source"></select></label>
+    </div>
+    <div aria-live="polite">
+      <h2 id="title"></h2>
+      <p id="definition"></p>
+      <div class="metrics">
+        <div><span>Canada’s exports</span><strong id="exports"></strong></div>
+        <div><span>Partner’s imports</span><strong id="imports"></strong></div>
+        <div><span>Imports minus exports</span><strong id="gap"></strong></div>
+      </div>
+      <p id="explanation"></p><p id="source-note" class="muted"></p>
+    </div>
+    <a id="share">Link to this comparison</a>
+  </section>
+  <section id="series" aria-labelledby="trend" hidden>
+    <h2 id="trend">Both sides over time</h2>
+    <p class="legend"><span>Canada’s exports</span> <span>Partner’s imports</span></p>
+    <p>Choose a year to compare both figures above. Bars share one scale, starting at zero. An empty year has no matching pair.</p>
+    <div id="chart"></div>
+    <details>
+      <summary>Annual figures in millions of current US dollars and CSV download</summary>
+      <div class="tablewrap"><table id="history">
+        <thead><tr><th>Year</th><th>Exports</th><th>Imports</th><th>Gap</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <button id="download">Download matched years (CSV)</button>
+    </details>
+  </section>
+  <section aria-labelledby="notes">
+    <h2 id="notes">Why the numbers differ</h2>
+    <p>These figures describe the same flow of services from two perspectives. A trade balance would compare Canada’s exports with Canada’s own imports. Countries can use different surveys, record transactions in different years or classify a payment differently. A gap alone cannot identify the cause.</p>
+    <p>We match a partner, sector and calendar year from 2005 onward. The two sources can cover different years. We keep each edition separate and leave unmatched years out of the calculations. Prices and exchange rates can change the dollar values even if the amount of service stays the same.</p>
+    <p>OECD (2026), <a href="https://data-explorer.oecd.org/vis?df%5Bag%5D=OECD.SDD.TPS&amp;df%5Bid%5D=DSD_BATIS%40DF_BATIS&amp;df%5Bvs%5D=1.0">OECD–WTO Balanced Trade in Services (BaTIS)</a>, OECD Data Explorer. We use its reported series with normal observation status, excluding imputed, adjusted and balanced entries. Some reported figures may be rescaled to world totals. <a href="./edition.json">Access date, queries and pairs</a> · <a href="https://www.oecd.org/en/about/terms-conditions.html">OECD terms</a></p>
+    <p>The separate <a href="https://data.wto.org/dataset/comservices">WTO commercial services</a> check looks for annual export and import series ITS_CS_AX6 and ITS_CS_AM6. Both sources follow the balance-of-payments classification for transport (SC) and travel (SD). The national services figures here use US dollars. The other views use Canadian dollars.</p>
+  </section>
+</main>
+<footer class="frame"><a href="https://github.com/jsdyer/exportneighbours">Source and field guide</a> · <a href="https://coolcode.ca/report/?tool=exportneighbours">Report an issue</a></footer>
+<script type="module" src="./view.mjs"></script>
+</body></html>

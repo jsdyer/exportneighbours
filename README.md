@@ -5,6 +5,7 @@
 <!-- coolcode:guide -->
 Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. Select a destination in the ranking to see its monthly share and share the comparison link. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
 Open U.S. states to compare two partners over the same months each year. Try Ontario transport equipment, compare Michigan and Ohio, then switch to shares. Move the year slider to inspect individual months. Reverse direction to see imports by Canadian customs clearance. Choose a state or a goods section in the ranking to redraw the history.
+Open Services mirror to see what U.S. visitors spent in Canada from both countries’ perspectives. Choose transport to see a different sector. A gap is a reporting difference for one flow of services.
 <!-- /coolcode:guide -->
 
 ## Trade by U.S. state

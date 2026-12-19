@@ -26,7 +26,7 @@ def publish_markets(stage, meta, records):
     current_months = [m for m in meta['months'] if m[:4] == last[:4]]
     previous_months = [str(int(m[:4])-1)+m[4:] for m in current_months]
     comparable = all(m in meta['months'] for m in previous_months)
-    urls, links = [BASE+'interprovincial/',BASE+'states/'], defaultdict(list)
+    urls, links = [BASE+'interprovincial/',BASE+'states/',BASE+'mirror/'], defaultdict(list)
     period = meta['end']
     for (province, product), trade in sorted(records.items()):
         current, previous = totals(current_months, trade), totals(previous_months, trade)
@@ -47,7 +47,7 @@ def publish_markets(stage, meta, records):
         body = f'''<p>From January through {escape(period)}, published domestic exports in this grouping totalled <strong>CAD ${total:,}</strong>. The table ranks destinations by their share of this province or territory’s exports of this product.</p><p><a href="../../?{escape(query)}">Explore this selection, all destinations and other periods</a> · <a href="../">Choose another place or product</a></p><section><h2>Leading destinations</h2><div style="overflow-x:auto"><table><thead><tr><th>Destination</th><th>Export value (CAD)</th><th>Share</th><th>Share change vs. same months last year</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></section><p>Share change is measured in percentage points. A dash means these records do not supply a comparable figure. Values are nominal Canadian dollars. The place is the province or territory of origin. Checked {escape(meta["retrieved"])}.</p>'''
         urls.append(page(stage, slug, title, description, body))
         links[place].append((kind,slug))
-    listing='<p><a href="../interprovincial/">Compare trade between Canadian provinces and territories</a> · <a href="../states/">Trade by U.S. state</a></p>'+''.join('<section><h2>'+escape(place)+'</h2><ul>'+''.join(f'<li><a href="{slug}/">{escape(kind)}</a></li>' for kind,slug in sorted(items))+'</ul></section>' for place,items in sorted(links.items()))
+    listing='<p><a href="../interprovincial/">Compare trade between Canadian provinces and territories</a> · <a href="../states/">Trade by U.S. state</a> · <a href="../mirror/">Services mirror</a></p>'+''.join('<section><h2>'+escape(place)+'</h2><ul>'+''.join(f'<li><a href="{slug}/">{escape(kind)}</a></li>' for kind,slug in sorted(items))+'</ul></section>' for place,items in sorted(links.items()))
     urls.append(page(stage,'','Where do Canadian exports go?',f'Choose a province or territory and product to see leading destinations through {period} and how their shares changed.',listing))
     root=ET.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for url in sorted(urls): ET.SubElement(ET.SubElement(root,'url'),'loc').text=url

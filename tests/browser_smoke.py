@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import os
+import json
 import shutil
 import tempfile
 import threading
@@ -124,6 +125,67 @@ def check_states(page, base, screenshots):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
 
+def check_mirror(page, base, screenshots=None):
+    page.goto(base)
+    page.click('a[href="./mirror/"]')
+    page.wait_for_selector('#compare')
+    assert page.input_value('#partner') == 'USA'
+    assert page.input_value('#service') == 'SD'
+    assert 'OECD–WTO' in page.inner_text('#source-note')
+    assert page.locator('#history tbody tr').count() > 5
+    assert 'million' in page.inner_text('#gap')
+    assert page.inner_text('#wto-status') and 'Checking' not in page.inner_text('#wto-status')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if screenshots:
+        page.screenshot(path=str(screenshots / f'mirror-{page.viewport_size["width"]}.png'))
+    page.select_option('#partner', 'GBR')
+    page.select_option('#service', 'SC')
+    assert 'United Kingdom' in page.inner_text('#title')
+    assert 'Transport' in page.inner_text('#title')
+    page.locator('#chart button').nth(2).click()
+    selected = page.input_value('#year')
+    assert page.locator('#chart [aria-pressed=true]').inner_text() == selected
+    page.reload()
+    page.wait_for_selector('#compare')
+    assert page.input_value('#partner') == 'GBR'
+    assert page.input_value('#service') == 'SC'
+    assert page.input_value('#year') == selected
+    page.click('#series summary')
+    with page.expect_download() as download:
+        page.click('#download')
+    csv = download.value.path().read_text()
+    assert 'CAN' in download.value.suggested_filename
+    assert ',GBR,SC,' + selected + ',' in csv
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+    # Exercise the second edition and a stale receipt without external requests.
+    fixture = json.loads((ROOT / 'web/mirror/edition.json').read_text())
+    fixture['source'] = 'wto'
+    checked = fixture['checkedAt']
+    health = [{'key': 'WTO_API_KEY', 'status': 'ok', 'checkedAt': checked, 'lastSuccessAt': checked}]
+    page.route('**/api-health.json', lambda route: route.fulfill(json=health))
+    page.route('**/mirror/wto.json', lambda route: route.fulfill(json=fixture))
+    try:
+        page.reload()
+        page.wait_for_selector('#source')
+        page.select_option('#source', 'wto')
+        assert 'WTO Statistics' in page.inner_text('#source-note')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        health[0]['status'] = 'rejected'
+        page.reload()
+        page.wait_for_selector('#source')
+        assert 'refused access' in page.inner_text('#wto-status')
+        assert page.input_value('#source') == 'wto'
+        fixture['checkedAt'] = '2001-01-01T00:00:00Z'
+        page.reload()
+        page.wait_for_selector('#compare')
+        assert page.input_value('#source') == 'batis'
+        assert 'unavailable' in page.inner_text('#wto-status')
+    finally:
+        page.unroute('**/api-health.json')
+        page.unroute('**/mirror/wto.json')
+
+
 def main():
     screenshots = ROOT / "browser-checks"
     screenshots.mkdir(exist_ok=True)
@@ -160,6 +222,7 @@ def main():
                 for width in (320,1280):
                     page.set_viewport_size({"width":width,"height":920})
                     check_trade(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
+                    check_mirror(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                     check_states(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                 assert not errors, errors
                 browser.close()

@@ -23,7 +23,12 @@
     "imports",
     "Michigan",
     "cross-border trade",
-    "customs"
+    "customs",
+    "WTO",
+    "OECD",
+    "trade in services",
+    "travel",
+    "transport"
   ],
   "icon": "chart-candlestick",
   "url": "/exportneighbours/",
@@ -33,7 +38,7 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Weekly",
-    "detail": "Statistics Canada reports monthly domestic exports and imports by U.S. state, export destinations worldwide and annual interprovincial trade.",
+    "detail": "Statistics Canada reports merchandise and interprovincial trade. OECD–WTO data pair Canadian travel and transport exports with annual partner import figures.",
     "probes": [
       {
         "label": "Trade data retrieved",
@@ -88,6 +93,19 @@
         "end_path": [
           "end"
         ]
+      },
+      {
+        "label": "OECD–WTO services checked",
+        "url": "https://coolcode.ca/exportneighbours/mirror/edition.json",
+        "path": [
+          "checkedAt"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "annual services pairs"
+        }
       }
     ]
   }
