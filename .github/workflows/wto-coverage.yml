@@ -1,0 +1,21 @@
+name: Check WTO coverage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/wto.py']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check reporting dimensions
+        env:
+          WTO_API_KEY: ${{ secrets.WTO_API_KEY }}
+        run: python3 scripts/wto.py
