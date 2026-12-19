@@ -38,10 +38,6 @@ def describe(data):
         print("No observations")
         return
     print("Rows", len(data), "fields", fields(data[0]))
-    for row in data:
-        code = row.get("code") or row.get("Code")
-        if code and re.fullmatch(r"ITS_MTV_A[XM].*|ITS_CS_A[XM].*|HS_[A-Z0-9_]+", code) and re.fullmatch(r"[A-Z_0-9]{1,25}", code):
-            print("Series", code, {k: v for k, v in row.items() if k in ("name", "partner", "hasPartner", "products") and re.fullmatch(r"[A-Za-z0-9,() ./$-]{1,150}", str(v))})
     for row in data[:1]:
         for field in ("IndicatorCode", "ReportingEconomyCode", "PartnerEconomyCode", "ProductOrSectorCode",
                       "ProductOrSector", "Unit", "UnitCode", "FrequencyCode", "Year", "PartnerEconomy", "FlagCode"):
@@ -54,7 +50,9 @@ if __name__ == "__main__":
     api_key = os.environ.get("WTO_API_KEY", "").strip()
     if not api_key:
         raise SystemExit("WTO_API_KEY missing")
-    for path in ["indicators", "data?i=ITS_MTV_AX&r=124&p=842&ps=2023", "data?i=ITS_MTV_AM&r=842&p=124&ps=2023", "data?i=ITS_MTV_AX&r=124&ps=2023"]:
+    for path in ["data?i=ITS_CS_AX6&r=124&p=842&pc=SOX&ps=2023&fmt=json&lang=1",
+                 "data?i=ITS_CS_AM6&r=842&p=124&pc=SOX&ps=2023&fmt=json&lang=1",
+                 "data?i=ITS_CS_AX6&r=124&p=826&pc=SOX&ps=2022-2024&fmt=json&lang=1"]:
         time.sleep(1.25)
         print("WTO", path)
         try:
@@ -63,5 +61,7 @@ if __name__ == "__main__":
             print("WTO HTTP", error.code)
             if error.code in (401, 403, 429):
                 raise SystemExit("Access unavailable")
+            if error.code >= 500:
+                raise SystemExit("Upstream service unavailable")
         except Exception as error:
-            print("WTO unavailable", type(error).__name__)
+            raise SystemExit("WTO invalid or unavailable")
