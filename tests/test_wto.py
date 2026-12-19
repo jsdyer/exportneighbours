@@ -1,0 +1,94 @@
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from urllib.error import HTTPError
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import wto
+
+
+def sample(url, key):
+    exports = "AX6" in url
+    return json.dumps({"Dataset": [
+        {"IndicatorCode": "ITS_CS_AX6" if exports else "ITS_CS_AM6", "FrequencyCode": "A",
+         "Year": year, "Unit": "Million US dollar", "ProductOrSectorCode": service,
+         "ReportingEconomyCode": "124" if exports else code,
+         "PartnerEconomyCode": code if exports else "124", "Value": 7 if exports else 8}
+        for code in wto.CODES for year in range(2019, 2026) for service in wto.SECTORS
+    ]})
+
+
+class WtoTest(unittest.TestCase):
+    def test_mirror_and_quota(self):
+        requests = []
+        sample_key = "example-private"
+        def fetch(url, key):
+            self.assertTrue(url.startswith(wto.WTO + "?"))
+            self.assertNotIn(sample_key, url)
+            self.assertEqual(key, sample_key)
+            requests.append(url)
+            return sample(url, key)
+        data = wto.collect("wto", "2026-12-19", sample_key, fetch, requests.append)
+        self.assertEqual(len(requests), 3)
+        self.assertGreater(requests[1], 1)
+        self.assertIn("r=124&p=840", requests[0])
+        self.assertIn("p=124&", requests[-1])
+        self.assertIn(["USA", "SD", 2025, 7, 8], data["rows"])
+        self.assertNotIn(sample_key, json.dumps(data))
+
+    def test_no_imputation_or_balancing(self):
+        header = "DATAFLOW,REF_AREA,COUNTERPART_AREA,TRADE_FLOW,PRODUCT_TYPE,SERVICE,FREQ,UNIT_MEASURE,ADJUSTMENT,TIME_PERIOD,OBS_VALUE,OBS_STATUS,UNIT_MULT,CURRENCY\n"
+        row = "OECD.SDD.TPS:DSD_BATIS@DF_BATIS(1.0),USA,CAN,M,S,SD,A,USD_EXC,N,2024,11774,A,6,USD\n"
+        records = list(wto.extract_batis(header + row + row.replace(",A,6", ",I,6"), "M"))
+        self.assertEqual(records, [("USA", "SD", "2024", "11774")])
+        for bad in (row.replace(",N,", ",B,"), row.replace(",6,", ",3,"), row.replace("CAN", "GBR")):
+            with self.assertRaises(ValueError):
+                list(wto.extract_batis(header + bad, "M"))
+
+    def test_invalid_wto_dimensions(self):
+        for before, after in [("124", "840"), ("Million US dollar", "Euro"), ("AX6", "AM6")]:
+            with self.assertRaises(ValueError):
+                list(wto.extract_wto(sample("AX6", "").replace(before, after), "X"))
+
+    def test_failures_keep_valid_edition_and_surface_receipt(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as logs:
+            folder = Path(directory)
+            first = "2026-12-10T00:00:00Z"
+            retry = "2026-12-19T00:00:00Z"
+            def run(fetch, token="sensitive", at=retry):
+                return wto.refresh("wto", token, at, folder, fetch, lambda _: None)
+            self.assertEqual(run(sample, at=first), "ok")
+            path = folder / "mirror/wto.json"
+            last_good = path.read_bytes()
+            for code, status in [(401, "rejected"), (403, "rejected"), (429, "quota"), (500, "upstream")]:
+                def refuse(url, key):
+                    raise HTTPError(url, code, key, {}, None)
+                self.assertEqual(run(refuse), status)
+                record = json.loads((folder / "api-health.json").read_text())[0]
+                self.assertEqual(record["lastSuccessAt"], first)
+                self.assertEqual(record["checkedAt"], retry)
+                self.assertEqual(record["status"], status)
+                self.assertEqual(record["httpStatus"], code)
+            self.assertEqual(run(lambda *_: "<html>"), "invalid")
+            self.assertEqual(run(lambda *_: '{"Dataset":[]}'), "invalid")
+            def corrupt(url, key):
+                rows = json.loads(sample(url, key))["Dataset"]
+                return json.dumps({"Dataset": rows + rows[:1]})
+            self.assertEqual(run(corrupt), "invalid")
+            self.assertEqual(run(sample, token=""), "missing")
+            self.assertEqual(path.read_bytes(), last_good)
+            self.assertNotIn("sensitive", logs.getvalue())
+            self.assertNotIn("sensitive", (folder / "api-health.json").read_text())
+            self.assertEqual(run(sample), "ok")
+
+    def test_batis_snapshot(self):
+        data = json.loads((wto.WEB / "mirror/edition.json").read_text())
+        self.assertEqual(data["source"], "batis")
+        self.assertEqual(len(data["rows"]), data["count"])
+        self.assertGreater(data["count"], 180)
+        self.assertEqual(len({tuple(r[:3]) for r in data["rows"]}), data["count"])

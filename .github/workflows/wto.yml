@@ -1,0 +1,54 @@
+name: Refresh WTO services
+on:
+  schedule:
+    - cron: '37 10 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: wto-services
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check parser and failure handling
+        run: python3 -m unittest discover -s tests -p test_wto.py
+      - name: Check WTO time series
+        id: wto
+        continue-on-error: true
+        env:
+          WTO_API_KEY: ${{ secrets.WTO_API_KEY }}
+        run: python3 scripts/wto.py
+      - name: Refresh independent OECD–WTO comparison
+        id: batis
+        continue-on-error: true
+        run: python3 scripts/wto.py --batis
+      - name: Check the static build
+        run: python3 scripts/build.py
+      - name: Preserve the check result and validated data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add web/api-health.json web/mirror/edition.json
+          if test -f web/mirror/wto.json; then git add web/mirror/wto.json; fi
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Record WTO check and validated annual service pairs'
+            gh auth setup-git
+            git push origin HEAD:main
+          fi
+          # Weekly Pages runs two hours later. Publish manual rechecks immediately.
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then gh workflow run pages.yml --ref main; fi
+      - name: Flag failed checks after saving the receipt
+        if: steps.wto.outcome != 'success' || steps.batis.outcome != 'success'
+        run: |
+          echo "::error::Services refresh needs attention. Check the affected step. Last validated editions retained."
+          exit 1
