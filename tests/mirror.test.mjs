@@ -27,3 +27,9 @@ test('Visitor notices distinguish a provider outage from refused access', () => 
   assert.match(healthMessage({...failure, status:'rejected', httpStatus:403, lastSuccessAt:data.checkedAt}), /refused.*retained/)
   assert.match(healthMessage(null), /could not be read/)
 })
+test('WTO diagnostic identifies the failed part separately from the usable edition', () => {
+  const failure = { checkedAt: data.checkedAt, key: 'WTO_API_KEY', status: 'upstream', httpStatus: 500,
+    flow:'X',stage:'request',sector:'SC' }
+  assert.match(healthMessage(failure), /Canadian exports request failed for transport.*OECD/)
+  assert.doesNotMatch(healthMessage({...failure, stage:'secret error'}), /secret/)
+})

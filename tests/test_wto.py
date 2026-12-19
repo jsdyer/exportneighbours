@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch, MagicMock
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,6 +86,81 @@ class WtoTest(unittest.TestCase):
             self.assertNotIn("sensitive", logs.getvalue())
             self.assertNotIn("sensitive", (folder / "api-health.json").read_text())
             self.assertEqual(run(sample), "ok")
+
+    def test_narrow_recovery_preserves_data_and_actual_queries(self):
+        at = "2026-12-19T00:00:00Z"
+        seen = []
+        def split(url, key):
+            seen.append(url)
+            if "pc=SC,SD" in url:
+                raise HTTPError(url, 500, key, {}, None)
+            rows = json.loads(sample(url, key))["Dataset"]
+            return json.dumps({"Dataset": [r for r in rows if "pc="+r["ProductOrSectorCode"] in url]})
+        result = wto.collect("wto", at, "placeholder", split, seen.append)
+        self.assertEqual(result["rows"], wto.collect("wto", at, "", sample, lambda _: None)["rows"])
+        self.assertEqual(len(seen), 11)
+        self.assertTrue(all(wait >= 1.25 for wait in seen[1::2]))
+        self.assertEqual(result["queries"], [seen[i] for i in [2, 4, 8, 10]])
+        self.assertNotIn("placeholder", json.dumps(result))
+
+    def test_no_retry_on_auth_quota_or_retry_after(self):
+        for status, headers in [(401,{}), (403,{}), (429,{}), (503,{"Retry-After":"120"}), (400,{})]:
+            calls = []
+            def fail(url, key):
+                calls.append(url)
+                raise HTTPError(url, status, "test", headers, None)
+            with self.assertRaises(HTTPError):
+                wto.collect("wto", "2026-12-19", "placeholder", fail, calls.append)
+            self.assertEqual(len(calls), 1)
+
+    def test_failed_part_not_published_and_no_raw_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as logs:
+            def fail(url, key):
+                if "AX6" in url:
+                    return sample(url, key)
+                if "pc=SC&" in url:
+                    rows = json.loads(sample(url,key))["Dataset"]
+                    return json.dumps({"Dataset":[r for r in rows if r["ProductOrSectorCode"]=="SC"]})
+                raise HTTPError(url, 500, "private provider text", {}, None)
+            folder = Path(directory)
+            self.assertEqual(wto.refresh("wto","placeholder","2026-12-19",folder,fail,lambda _:None),"upstream")
+            self.assertFalse((folder/"mirror/wto.json").exists())
+            raw = (folder/"api-health.json").read_text()
+            receipt = json.loads(raw)[0]
+            self.assertEqual([receipt[k] for k in ("flow","stage","sector","requests")], ["M","request","SD",4])
+            self.assertNotIn("private provider text", raw + logs.getvalue())
+            self.assertNotIn("placeholder", raw + logs.getvalue())
+
+    def test_machine_fields_and_flags(self):
+        row = json.loads(sample("AX6", "unused"))["Dataset"][0]
+        record = {k[:1].lower() + k[1:]: v for k,v in row.items()}
+        def run(**fields):
+            return list(wto.extract_wto(json.dumps({"dataset":[{**record, **fields}]}),"X"))
+        self.assertEqual(len(run()), 1)
+        self.assertEqual(run(valueFlagCode="E", flagCode="A"), [])
+        self.assertEqual(run(flagCode="E", valueFlagCode="A"), [])
+        with self.assertRaises(ValueError):
+            run(Value=1)
+
+    def test_split_form_and_fixed_origin(self):
+        response = MagicMock(status=200)
+        response.read.return_value = b'{}'
+        original = wto.urls("wto",2025)[0]
+        with patch.object(wto.urllib.request, "build_opener") as builder:
+            op = builder.return_value.open
+            op.return_value.__enter__.return_value = response
+            wto.read(original, "test-marker")
+            grouped = op.call_args.args[0]
+            self.assertEqual(grouped.get_method(),"GET")
+            self.assertIn("head=M",grouped.full_url)
+            wto.read(original.replace("pc=SC,SD&","pc=SD&"), "test-marker")
+            part = op.call_args.args[0]
+            self.assertEqual((part.full_url,part.get_method()),(wto.WTO,"POST"))
+            self.assertNotIn(b"test-marker",part.data)
+            self.assertEqual(json.loads(part.data)["pc"],"SD")
+            self.assertEqual(json.loads(part.data)["max"],1000)
+            with self.assertRaises(ValueError):
+                wto.read("https://example.org/","test-marker")
 
     def test_batis_snapshot(self):
         data = json.loads((wto.WEB / "mirror/edition.json").read_text())

@@ -31,7 +31,11 @@ export function healthMessage(row) {
   if (!row || !row.checkedAt || row.key !== 'WTO_API_KEY') return 'The WTO check could not be read.'
   const day = row.checkedAt.slice(0, 10)
   if (row.status === 'ok') return 'WTO API checked ' + day + '.'
+  const flow = {X: 'Canadian exports', M: 'partner imports'}[row.flow]
+  const stage = {request: 'request', validation: 'response validation'}[row.stage]
+  const problem = stage && flow ? ' The ' + flow + ' ' + stage + ' failed' +
+    (services.has(row.sector) ? ' for ' + services.get(row.sector).toLowerCase() : '') + '.' : ''
   const code = row.httpStatus ? ' (HTTP ' + row.httpStatus + ')' : ''
-  return (errors[row.status] || 'The WTO check is incomplete') + code + ' on ' + day + '. ' +
+  return (errors[row.status] || 'The WTO check is incomplete') + code + ' on ' + day + '.' + problem + ' ' +
     (row.lastSuccessAt ? 'The previous WTO edition is retained.' : 'Showing the joint OECD–WTO edition retrieved from OECD.')
 }

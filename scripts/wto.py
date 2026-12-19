@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import parse_qsl, urlsplit
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 WTO = "https://api.wto.org/timeseries/v1/data"
@@ -32,7 +33,17 @@ def read(url, key=None):
         if not url.startswith(WTO + "?"):
             raise ValueError("Wrong API origin")
         headers.update({"Ocp-Apim-Subscription-Key": key, "Accept": "application/json"})
-    req = urllib.request.Request(url, headers=headers)
+    payload = None
+    if key:
+        fields = dict(parse_qsl(urlsplit(url).query))
+        if fields.get("pc") in SECTORS:
+            # Only the smaller read-only follow-up queries use the JSON form.
+            fields["max"] = int(fields["max"])
+            fields["lang"] = int(fields["lang"])
+            headers["Content-Type"] = "application/json"
+            url = WTO
+            payload = json.dumps(fields).encode()
+    req = urllib.request.Request(url, data=payload, headers=headers)
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=40) as response:
         raw = response.read(LIMIT + 1)
         if len(raw) > LIMIT or response.status != 200 or (key and key.encode() in raw):
@@ -44,7 +55,8 @@ def urls(provider, last):
     # WTO: r is reporter, p is partner, pc is product/sector, ps is period.
     if provider == "wto":
         codes = ",".join(PARTNERS.values())
-        options = f"&pc=SC,SD&ps=2005-{last}&fmt=json&lang=1"
+        # Ask for machine headings and full dimensions in both flow directions.
+        options = f"&pc=SC,SD&ps=2005-{last}&fmt=json&head=M&mode=full&max=1000&lang=1"
         return [f"{WTO}?i=ITS_CS_AX6&r=124&p={codes}" + options,
                 f"{WTO}?i=ITS_CS_AM6&r={codes}&p=124" + options]
     countries = "+".join(PARTNERS)
@@ -69,7 +81,13 @@ def extract_batis(text, flow):
 
 
 def extract_wto(text, flow):
-    dataset = json.loads(text)["Dataset"]
+    def fields(pairs):
+        # Some clients use lower camel case. Reject ambiguous names.
+        row = {name[:1].upper()+name[1:]: value for name, value in pairs}
+        if len(row) != len(pairs):
+            raise ValueError("Duplicate WTO field")
+        return row
+    dataset = json.loads(text, object_pairs_hook=fields)["Dataset"]
     if not isinstance(dataset, list):
         raise ValueError("Missing WTO observations")
     for row in dataset:
@@ -82,28 +100,54 @@ def extract_wto(text, flow):
             origin, dest = dest, origin
         if origin != "124" or dest not in CODES:
             raise ValueError("Unexpected WTO geography")
-        if row.get("FlagCode") in (None, "", "A") and row["Value"] is not None:
+        if (all(row.get(key) in (None, "", "A") for key in ("ValueFlagCode", "FlagCode"))
+                and row["Value"] is not None):
             yield CODES[dest], row["ProductOrSectorCode"], row["Year"], row["Value"]
 
 
-def collect(provider, at, key=None, fetch=read, pause=time.sleep):
+def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
     last = int(at[:4]) - 1
-    links = urls(provider, last)
+    trace = {} if trace is None else trace
+    trace["requests"] = 0
+    links = []
     extract = extract_wto if provider == "wto" else extract_batis
-    flows = []
-    for flow, url in zip("XM", links):
-        if flows:
-            pause(1.25)
-        observations = {}
-        for country, sector, year, value in extract(fetch(url, key), flow):
-            if (sector not in SECTORS or not str(year).isdigit() or not 2005 <= int(year) <= last
+
+    def request(url, flow, sector=None):
+        if trace["requests"]:
+            pause(2.5 if sector else 1.25)
+        trace.update(requests=trace["requests"] + 1, flow=flow, sector=sector or "both", stage="request")
+        text = fetch(url, key)
+        trace["stage"] = "validation"
+        records = {}
+        for country, reported, year, value in extract(text, flow):
+            if (reported not in SECTORS or (sector and reported != sector)
+                    or not str(year).isdigit() or not 2005 <= int(year) <= last
                     or isinstance(value, bool) or not isfinite(float(value)) or float(value) < 0):
                 raise ValueError("Invalid observation")
-            index = (country, sector, int(year))
-            if index in observations:
+            index = (country, reported, int(year))
+            if index in records:
                 raise ValueError("Duplicate observation")
-            observations[index] = float(value)
+            records[index] = float(value)
+        links.append(url)
+        return records
+
+    flows = []
+    for flow, url in zip("XM", urls(provider, last)):
+        try:
+            observations = request(url, flow)
+        except urllib.error.HTTPError as error:
+            # Only try smaller queries after a transient server error. Never retry
+            # access denials, quota errors, redirects or a rejected data contract.
+            if (provider != "wto" or error.code not in (500, 502, 503, 504)
+                    or error.headers and error.headers.get("Retry-After")):
+                raise
+            error.close()
+            observations = {}
+            for sector in ("SC", "SD"):
+                part = url.replace("pc=SC,SD&", f"pc={sector}&")
+                observations.update(request(part, flow, sector))
         flows.append(observations)
+    trace["stage"] = "matching"
     exports, imports = flows
     rows = [[*k, exports[k], imports[k]] for k in sorted(exports.keys() & imports.keys())]
     if (len(rows) < 80 or max(r[2] for r in rows) < last - 3 or
@@ -124,9 +168,11 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
     previous = json.loads(path.read_text()) if path.exists() else {}
     status = "missing"
     code = None
+    trace = {}
     if provider == "batis" or key:
         try:
-            edition = collect(provider, at, key, fetch, pause)
+            edition = collect(provider, at, key, fetch, pause, trace)
+            trace["stage"] = "coverage"
             before = {tuple(row[:3]) for row in previous.get("rows", [])}
             after = {tuple(row[:3]) for row in edition["rows"]}
             if before and (len(before & after) < len(before) * .9 or
@@ -148,6 +194,13 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
                    "lastSuccessAt": at if status == "ok" else previous.get("checkedAt")}
         if code:
             receipt["httpStatus"] = code
+        if trace:
+            # Only fields assigned locally. No exceptions, raw URLs, headers or provider text.
+            receipt["requests"] = trace["requests"]
+            if status != "ok":
+                receipt["stage"] = trace["stage"]
+                if trace["stage"] in {"request", "validation"}:
+                    receipt.update(flow=trace["flow"], sector=trace["sector"])
         save(web / "api-health.json", [receipt])
     print(f"{provider}: {status}" + (f" (HTTP {code})" if code else ""))
     return status
