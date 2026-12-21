@@ -31,6 +31,10 @@ The source CSV exceeds 3 GB uncompressed. A streaming reader in `scripts/states.
 
 Missing route entries remain unavailable. Recorded zeros may reflect rounding. Growth is unavailable when the starting value is zero. A change in annual sales cannot identify the effect of a policy. Timing, price changes, demand and other events all matter. Each link stores the selection and each CSV gives the full series with source and retrieval date.
 
+## Compare destination reports
+
+On a [market report](https://coolcode.ca/exportneighbours/markets/ns-lobster/#compare-markets), follow the same product to other provinces and territories with positive published totals over the same months. For example, compare Nova Scotia’s lobster destinations with New Brunswick’s. The amounts beside each link cover all destinations. Broader and narrower product links stay within the same province or territory. These categories overlap, so do not add their totals.
+
 ## What goes into an international share
 
 The source is Statistics Canada’s [Canadian International Merchandise Trade domestic exports files](https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde), using customs-basis values in current Canadian dollars. The province or territory of origin identifies where the goods were produced. The destination is the last country known when the goods were exported. Re-exports are excluded. A destination share describes trade value. Prices and quantities can both change.

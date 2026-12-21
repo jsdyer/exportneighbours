@@ -74,6 +74,17 @@ def check_trade(page, base, screenshots=None):
     assert page.inner_text('#heading')=='Alberta → British Columbia'
 
 
+def check_market_links(page, base):
+    page.goto(base+'markets/ns-all/')
+    page.click('a[href="#compare-markets"]')
+    link = page.locator('#compare-markets a[href="../nb-all/"]')
+    assert link.inner_text() == 'New Brunswick'
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    link.click()
+    assert 'New Brunswick' in page.inner_text('h1')
+    assert page.locator('#compare-markets a[href="../ns-all/"]').count() == 1
+
+
 def check_states(page, base, screenshots):
     page.goto(base)
     page.click('a[href="./states/"]')
@@ -221,6 +232,7 @@ def main():
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
                 for width in (320,1280):
                     page.set_viewport_size({"width":width,"height":920})
+                    check_market_links(page,f"http://127.0.0.1:{server.server_port}/example-tool/")
                     check_trade(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                     check_mirror(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)
                     check_states(page,f"http://127.0.0.1:{server.server_port}/example-tool/",screenshots)

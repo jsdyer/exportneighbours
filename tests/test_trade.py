@@ -3,12 +3,14 @@ import gzip
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from products import PRODUCTS
 from provinces import put
+from markets import publish_markets
 
 
 class TradeTests(unittest.TestCase):
@@ -26,6 +28,37 @@ class TradeTests(unittest.TestCase):
                     totals[k]=totals.get(k,0)+int(r['domestic_export_cad'])
         self.assertEqual(groups,set(PRODUCTS))
         self.assertTrue(0<totals['hs870380']<totals['hs8703']<totals['hs87'])
+
+    def test_market_links_are_published_peers_from_the_same_period(self):
+        meta = {
+            'months':['202501','202502','202601','202602'], 'end':'2026-02',
+            'retrieved':'2026-03-09', 'countries':{'US':'United States'},
+            'provinces':{'BC':'British Columbia','AB':'Alberta','ON':'Ontario','QC':'Quebec'},
+            'products':{k:PRODUCTS[k] for k in ('softwood','wood','all')},
+        }
+        records = {
+            ('BC','softwood'):{'202601':{'US':40}},
+            ('AB','softwood'):{'202501':{'US':9000},'202601':{'US':10},'202602':{'US':2}},
+            ('ON','softwood'):{'202501':{'US':7000}},
+            ('QC','softwood'):{'202602':{'US':0}},
+            ('BC','wood'):{'202601':{'US':58}},
+            ('BC','all'):{'202601':{'US':82}},
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            stage = Path(temp)
+            publish_markets(stage, meta, records)
+            root = stage / 'markets'
+            page = (root/'bc-softwood/index.html').read_text()
+            self.assertIn('href="../ab-softwood/">Alberta</a> · CAD $12<',page)
+            self.assertNotIn('on-softwood',page)
+            self.assertNotIn('qc-softwood',page)
+            self.assertNotIn('href="../bc-softwood/',page)
+            self.assertIn('href="../bc-wood/',page)
+            self.assertNotIn('href="../bc-all/',page)
+            wider = (root/'bc-wood/index.html').read_text()
+            self.assertIn('href="../bc-softwood/',wider)
+            self.assertIn('href="../bc-all/',wider)
+            self.assertIn('double count',wider)
 
     def test_missing_duplicate_and_wrong_units(self):
         row=dict(UOM='Dollars',SCALAR_FACTOR='millions',REF_DATE='2023',VALUE='0',STATUS='x')
