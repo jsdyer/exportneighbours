@@ -213,11 +213,11 @@ class WtoTest(unittest.TestCase):
             with self.assertRaises(wto.ResponseIssue):
                 wto.decode_response(response, "private-marker")
 
-    def test_bounded_deflate_and_declared_charset(self):
+    def test_bounded_deflate(self):
         response = MagicMock(status=200, headers={"Content-Type":"application/json"})
         text = sample("AX6", "unused")
         stream = zlib.compress(text.encode())
-        for body in (stream, stream[2:-4]):
+        for body in (stream,):
             response.read.return_value = body
             self.assertEqual(wto.decode_response(response, "private-marker"), text)
         for body in (stream[2:-5], stream[2:-4]*2, stream[:-1], stream*2,
@@ -225,16 +225,31 @@ class WtoTest(unittest.TestCase):
             response.read.return_value = body
             with self.assertRaises(wto.ResponseIssue):
                 wto.decode_response(response, "private-marker")
-        text = '{"label":"Montréal"}'
-        response.read.return_value = text.encode("iso-8859-1")
-        with self.assertRaisesRegex(wto.ResponseIssue, "json_encoding"):
-            wto.decode_response(response, "private-marker")
-        response.headers = {"Content-Type":"application/json; charset=iso-8859-1"}
-        self.assertEqual(wto.decode_response(response, "private-marker"), text)
-        response.headers = {"Content-Type":"application/json"}
-        response.read.return_value = b"\xfe\x02unknown"
-        with self.assertRaisesRegex(wto.ResponseIssue, "binary_json"):
-            wto.decode_response(response, "private-marker")
+
+    def test_non_utf8_ignored_labels_are_never_published(self):
+        def fetch(url, token):
+            raw = sample(url, token).replace('"Year":', '"PartnerEconomy":"Montréal", "Year":')
+            response = MagicMock(status=200, headers={})
+            response.read.return_value = raw.encode("iso-8859-1")
+            text = wto.decode_response(response, token)
+            self.assertEqual(text.encode("utf-8", errors="surrogateescape"), response.read.return_value)
+            return text
+        result = wto.collect("wto", "2026-12-19", "private-marker", fetch, lambda _: None)
+        expected = wto.collect("wto", "2026-12-19", "private-marker", sample, lambda _: None)
+        self.assertEqual(result, expected)
+        self.assertNotIn("Montr", json.dumps(result))
+        self.assertNotIn("private-marker", json.dumps(result))
+
+    def test_non_ascii_names_and_consumed_fields_stop_collection(self):
+        row = json.loads(sample("AX6", ""))["Dataset"][0]
+        for name in [*row, "ValueFlagCode", "FlagCode", "Läbel"]:
+            data = json.dumps({"Dataset":[{**row, name:"é"}]}, ensure_ascii=False)
+            for encoding in ("iso-8859-1", "utf-8"):
+                text = wto.decode_wto_text(data.encode(encoding))
+                with self.assertRaisesRegex(wto.ResponseIssue, "non_ascii_"):
+                    list(wto.extract_wto(text, "X"))
+        with self.assertRaisesRegex(wto.ResponseIssue, "json"):
+            list(wto.extract_wto(wto.decode_wto_text(b'{"Dataset": []\xff}'), "X"))
 
     def test_fixed_receipt_reasons_and_no_retries(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:

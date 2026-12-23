@@ -2,7 +2,6 @@
 import csv
 from datetime import datetime, timezone
 import io
-from email.message import Message
 from http.client import HTTPException
 import json
 from math import isfinite
@@ -36,7 +35,7 @@ class ResponseIssue(ValueError):
     CODES = {"size_limit", "encoding", "compression", "utf8", "private_field",
              "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography",
              "archive", "unit", "indicator", "frequency", "missing_dimensions", "missing_value",
-             "binary_json", "binary_download", "binary_text", "binary_other", "json_encoding"}
+             "non_ascii_field", "non_ascii_value"}
 
     def __init__(self, reason):
         self.reason = reason if reason in self.CODES else "unrecognised"
@@ -78,35 +77,18 @@ def inflate(raw, bits):
     return result
 
 
-def decode_wto_text(raw, content_type):
-    # Never substitute or drop undecodable characters. Some downloads identify
-    # the transfer as identity but carry a DEFLATE stream as their file body.
+def decode_wto_text(raw):
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
-    try:
-        return raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        pass
-    mime = Message()
-    mime["Content-Type"] = content_type
-    charset = mime.get_content_charset()
+    if raw.startswith(b"{\x00"):
+        return raw.decode("utf-16-le")
+    if raw.startswith(b"\x00{"):
+        return raw.decode("utf-16-be")
     if raw.lstrip().startswith(b"{"):
-        if charset in {"iso-8859-1", "windows-1252"}:
-            return raw.decode(charset)
-        raise ResponseIssue("json_encoding")
-    try:
-        # A complete single stream must decode into the expected JSON envelope.
-        plain = inflate(raw, -15)
-    except ResponseIssue as issue:
-        if issue.reason != "compression":
-            raise
-        kind = mime.get_content_type()
-        reason = {"application/json": "binary_json", "application/octet-stream": "binary_download",
-                  "text/plain": "binary_text", "text/html": "binary_text"}.get(kind, "binary_other")
-        raise ResponseIssue(reason) from None
-    if not plain.lstrip().startswith(b"{"):
-        raise ResponseIssue("compression")
-    return plain.decode("utf-8-sig")
+        # Preserve undecodable bytes verbatim through JSON tokenization. Only
+        # ignored display labels may contain them. Never copy provider text.
+        return raw.decode("utf-8", errors="surrogateescape")
+    return raw.decode("utf-8-sig")
 
 
 def decode_response(response, key):
@@ -134,7 +116,7 @@ def decode_response(response, key):
     if key and key.encode() in raw:
         raise ResponseIssue("private_field")
     try:
-        text = decode_wto_text(raw, response.headers.get("Content-Type", "")) if key and encoding == "identity" else raw.decode("utf-8-sig")
+        text = decode_wto_text(raw) if key else raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ResponseIssue("utf8") from None
     if key and key in text:
@@ -198,6 +180,8 @@ def extract_batis(text, flow):
 def extract_wto(text, flow):
     def fields(pairs):
         # Some clients use lower camel case. Reject ambiguous names.
+        if any(not name.isascii() for name, value in pairs):
+            raise ResponseIssue("non_ascii_field")
         row = {name[:1].upper()+name[1:]: value for name, value in pairs}
         if len(row) != len(pairs):
             raise ValueError("Duplicate WTO field")
@@ -209,12 +193,16 @@ def extract_wto(text, flow):
     if not isinstance(payload, dict) or not isinstance(payload.get("Dataset"), list):
         raise ResponseIssue("dataset")
     dataset = payload["Dataset"]
+    used = {"IndicatorCode", "Unit", "FrequencyCode", "ReportingEconomyCode", "PartnerEconomyCode",
+            "ProductOrSectorCode", "Year", "Value", "ValueFlagCode", "FlagCode"}
     for row in dataset:
         if not isinstance(row, dict) or not {"IndicatorCode", "Unit", "ReportingEconomyCode",
                 "PartnerEconomyCode", "ProductOrSectorCode", "Year"} <= row.keys():
             raise ResponseIssue("missing_dimensions")
         if "Value" not in row:
             raise ResponseIssue("missing_value")
+        if any(isinstance(row[name], str) and not row[name].isascii() for name in row.keys() & used):
+            raise ResponseIssue("non_ascii_value")
         if row["IndicatorCode"] != f"ITS_CS_A{flow}6":
             raise ResponseIssue("indicator")
         if not isinstance(row["Unit"], str) or row["Unit"].strip().lower() not in {"million us dollar", "million us dollars"}:
