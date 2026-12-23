@@ -1,5 +1,6 @@
 from contextlib import redirect_stdout
 import io
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -143,7 +144,7 @@ class WtoTest(unittest.TestCase):
             run(Value=1)
 
     def test_split_form_and_fixed_origin(self):
-        response = MagicMock(status=200)
+        response = MagicMock(status=200, headers={})
         response.read.return_value = b'{}'
         original = wto.urls("wto",2025)[0]
         with patch.object(wto.urllib.request, "build_opener") as builder:
@@ -161,6 +162,46 @@ class WtoTest(unittest.TestCase):
             self.assertEqual(json.loads(part.data)["max"],1000)
             with self.assertRaises(ValueError):
                 wto.read("https://example.org/","test-marker")
+
+    def test_bounded_decoding_and_no_private_receipts(self):
+        response = MagicMock(status=200, headers={"Content-Encoding":"gzip"})
+        raw = sample("AX6", "unused").encode()
+        response.read.return_value = gzip.compress(raw)
+        self.assertEqual(wto.decode_response(response, "private-marker"), raw.decode())
+        for payload, reason in [(gzip.compress(raw)[:-1], "compression"),
+                                (gzip.compress(raw)*2, "compression"),
+                                (gzip.compress(b"x"*(wto.LIMIT+1)), "size_limit"),
+                                (gzip.compress(b"private-marker"), "private_field"),
+                                (gzip.compress(bytes([255])), "utf8")]:
+            response.read.return_value = payload
+            with self.assertRaisesRegex(wto.ResponseIssue, reason):
+                wto.decode_response(response, "private-marker")
+        for headers, reason in [({"Content-Length":"2"}, "incomplete"), ({"Content-Range":"x"}, "incomplete"),
+                                ({"Content-Encoding":"br"}, "encoding")]:
+            response.headers = headers
+            response.read.return_value = b"bad"
+            with self.assertRaisesRegex(wto.ResponseIssue, reason):
+                wto.decode_response(response, "private-marker")
+        for status in (204, 206):
+            response.status = status
+            with self.assertRaises(HTTPError) as error:
+                wto.decode_response(response, "private-marker")
+            self.assertEqual(error.exception.code, status)
+        with self.assertRaisesRegex(wto.ResponseIssue, "key_format"):
+            wto.read(wto.urls("wto", 2025)[0], "private-marker\nheader")
+
+    def test_fixed_receipt_reasons_and_no_retries(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:
+            for error, status, reason in [(wto.ResponseIssue("private-marker"), "invalid", "unrecognised"),
+                                          (wto.ResponseIssue("size_limit"), "invalid", "size_limit"),
+                                          (wto.HTTPException("private-marker"), "upstream", "protocol")]:
+                fetch = MagicMock(side_effect=error)
+                self.assertEqual(wto.refresh("wto", "private-marker", "2026-12-19", Path(folder),
+                                             fetch, lambda _: None), status)
+                fetch.assert_called_once()
+                raw = (Path(folder)/"api-health.json").read_text()
+                self.assertNotIn("private-marker", raw + logs.getvalue())
+                self.assertEqual(json.loads(raw)[0]["reason"], reason)
 
     def test_batis_snapshot(self):
         data = json.loads((wto.WEB / "mirror/edition.json").read_text())

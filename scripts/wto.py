@@ -2,6 +2,7 @@
 import csv
 from datetime import datetime, timezone
 import io
+from http.client import HTTPException
 import json
 from math import isfinite
 import os
@@ -9,6 +10,7 @@ from pathlib import Path
 import sys
 import time
 import urllib.error
+import zlib
 import urllib.request
 from urllib.parse import parse_qsl, urlsplit
 
@@ -27,11 +29,56 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+class ResponseIssue(ValueError):
+    """Only fixed codes from this class may enter the public receipt."""
+    CODES = {"size_limit", "encoding", "compression", "utf8", "private_field",
+             "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography"}
+
+    def __init__(self, reason):
+        self.reason = reason if reason in self.CODES else "unrecognised"
+        super().__init__(self.reason)
+
+
+def decode_response(response, key):
+    if response.status != 200:
+        raise urllib.error.HTTPError(None, response.status, "Unexpected status", {}, None)
+    raw = response.read(LIMIT + 1)
+    if len(raw) > LIMIT:
+        raise ResponseIssue("size_limit")
+    length = response.headers.get("Content-Length")
+    if response.headers.get("Content-Range") or (length is not None and
+            (not length.isdecimal() or int(length) != len(raw))):
+        raise ResponseIssue("incomplete")
+    encoding = response.headers.get("Content-Encoding", "identity").lower().strip()
+    if encoding == "gzip":
+        decoder = zlib.decompressobj(31)
+        try:
+            raw = decoder.decompress(raw, LIMIT + 1)
+        except zlib.error:
+            raise ResponseIssue("compression") from None
+        if len(raw) > LIMIT:
+            raise ResponseIssue("size_limit")
+        if not decoder.eof or decoder.unused_data:
+            raise ResponseIssue("compression")
+    elif encoding != "identity":
+        raise ResponseIssue("encoding")
+    if not raw:
+        raise ResponseIssue("empty")
+    if key and key.encode() in raw:
+        raise ResponseIssue("private_field")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ResponseIssue("utf8") from None
+
+
 def read(url, key=None):
     headers = {"User-Agent": "CoolCode Export Neighbours (+https://coolcode.ca/exportneighbours/)"}
     if key:
         if not url.startswith(WTO + "?"):
             raise ValueError("Wrong API origin")
+        if not key.isascii() or not key.isprintable() or any(c.isspace() for c in key):
+            raise ResponseIssue("key_format")
         headers.update({"Ocp-Apim-Subscription-Key": key, "Accept": "application/json"})
     payload = None
     if key:
@@ -45,10 +92,7 @@ def read(url, key=None):
             payload = json.dumps(fields).encode()
     req = urllib.request.Request(url, data=payload, headers=headers)
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=40) as response:
-        raw = response.read(LIMIT + 1)
-        if len(raw) > LIMIT or response.status != 200 or (key and key.encode() in raw):
-            raise ValueError("Unexpected response")
-    return raw.decode("utf-8-sig")
+        return decode_response(response, key)
 
 
 def urls(provider, last):
@@ -87,19 +131,23 @@ def extract_wto(text, flow):
         if len(row) != len(pairs):
             raise ValueError("Duplicate WTO field")
         return row
-    dataset = json.loads(text, object_pairs_hook=fields)["Dataset"]
-    if not isinstance(dataset, list):
-        raise ValueError("Missing WTO observations")
+    try:
+        payload = json.loads(text, object_pairs_hook=fields)
+    except json.JSONDecodeError:
+        raise ResponseIssue("json") from None
+    if not isinstance(payload, dict) or not isinstance(payload.get("Dataset"), list):
+        raise ResponseIssue("dataset")
+    dataset = payload["Dataset"]
     for row in dataset:
         if (row["IndicatorCode"] != f"ITS_CS_A{flow}6"
                 or row["Unit"].strip().lower() not in {"million us dollar", "million us dollars"}
                 or row.get("FrequencyCode", "A") != "A"):
-            raise ValueError("Unexpected WTO dimensions")
+            raise ResponseIssue("dimensions")
         origin, dest = (str(row[k]).zfill(3) for k in ("ReportingEconomyCode", "PartnerEconomyCode"))
         if flow == "M":
             origin, dest = dest, origin
         if origin != "124" or dest not in CODES:
-            raise ValueError("Unexpected WTO geography")
+            raise ResponseIssue("geography")
         if (all(row.get(key) in (None, "", "A") for key in ("ValueFlagCode", "FlagCode"))
                 and row["Value"] is not None):
             yield CODES[dest], row["ProductOrSectorCode"], row["Year"], row["Value"]
@@ -167,7 +215,7 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
     path = web / "mirror" / ("wto.json" if provider == "wto" else "edition.json")
     previous = json.loads(path.read_text()) if path.exists() else {}
     status = "missing"
-    code = None
+    code = reason = None
     trace = {}
     if provider == "batis" or key:
         try:
@@ -185,15 +233,23 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
             status = {401: "rejected", 403: "rejected", 429: "quota"}.get(
                 code, "upstream" if code >= 500 else "invalid")
         except (urllib.error.URLError, TimeoutError, ConnectionError):
-            status = "upstream"
+            status, reason = "upstream", "connection"
+        except HTTPException:
+            status, reason = "upstream", "protocol"
+        except ResponseIssue as error:
+            status, reason = "invalid", error.reason
+        except KeyError:
+            status, reason = "invalid", "missing_field"
         except Exception:
             # Never expose response bodies, exception messages or request headers.
-            status = "invalid"
+            status, reason = "invalid", "unrecognised"
     if provider == "wto":
         receipt = {"key": "WTO_API_KEY", "status": status, "checkedAt": at,
                    "lastSuccessAt": at if status == "ok" else previous.get("checkedAt")}
         if code:
             receipt["httpStatus"] = code
+        if reason:
+            receipt["reason"] = reason
         if trace:
             # Only fields assigned locally. No exceptions, raw URLs, headers or provider text.
             receipt["requests"] = trace["requests"]
@@ -202,7 +258,7 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
                 if trace["stage"] in {"request", "validation"}:
                     receipt.update(flow=trace["flow"], sector=trace["sector"])
         save(web / "api-health.json", [receipt])
-    print(f"{provider}: {status}" + (f" (HTTP {code})" if code else ""))
+    print(f"{provider}: {status}" + (f" (HTTP {code})" if code else "") + (f" [{reason}]" if reason else ""))
     return status
 
 
