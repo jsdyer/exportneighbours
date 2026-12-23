@@ -35,7 +35,8 @@ class ResponseIssue(ValueError):
     CODES = {"size_limit", "encoding", "compression", "utf8", "private_field",
              "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography",
              "archive", "unit", "indicator", "frequency", "missing_dimensions", "missing_value",
-             "non_ascii_field", "non_ascii_value"}
+             "non_ascii_field", "non_ascii_value", "insufficient_pairs", "missing_series",
+             "old_series", "coverage_regression"}
 
     def __init__(self, reason):
         self.reason = reason if reason in self.CODES else "unrecognised"
@@ -177,7 +178,7 @@ def extract_batis(text, flow):
             yield dest, row["SERVICE"], row["TIME_PERIOD"], row["OBS_VALUE"]
 
 
-def extract_wto(text, flow):
+def extract_wto(text, flow, summary=None):
     def fields(pairs):
         # Some clients use lower camel case. Reject ambiguous names.
         if any(not name.isascii() for name, value in pairs):
@@ -193,6 +194,9 @@ def extract_wto(text, flow):
     if not isinstance(payload, dict) or not isinstance(payload.get("Dataset"), list):
         raise ResponseIssue("dataset")
     dataset = payload["Dataset"]
+    if summary is None:
+        summary = {}
+    summary["received"] = summary.get("received", 0) + len(dataset)
     used = {"IndicatorCode", "Unit", "FrequencyCode", "ReportingEconomyCode", "PartnerEconomyCode",
             "ProductOrSectorCode", "Year", "Value", "ValueFlagCode", "FlagCode"}
     for row in dataset:
@@ -214,9 +218,20 @@ def extract_wto(text, flow):
             origin, dest = dest, origin
         if origin != "124" or dest not in CODES:
             raise ResponseIssue("geography")
-        if (all(row.get(key) in (None, "", "A") for key in ("ValueFlagCode", "FlagCode"))
-                and row["Value"] is not None):
+        flags = [row.get(k) for k in ("ValueFlagCode", "FlagCode") if row.get(k) not in (None, "", "A")]
+        if row["Value"] is None:
+            bucket = "missingValue"
+        elif flags:
+            # Report counts against a closed vocabulary only. No response strings.
+            marker = str(flags[0])
+            bucket = {"E":"flagE", "P":"flagP", "R":"flagR", "0":"flagZero",
+                      "1":"flagOne", "-":"flagDash", "_":"flagUnderscore"}.get(marker, "otherFlag")
+            if not marker.strip():
+                bucket = "flagWhitespace"
+        else:
             yield CODES[dest], row["ProductOrSectorCode"], row["Year"], row["Value"]
+            continue
+        summary[bucket] = summary.get(bucket, 0) + 1
 
 
 def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
@@ -224,7 +239,7 @@ def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
     trace = {} if trace is None else trace
     trace["requests"] = 0
     links = []
-    extract = extract_wto if provider == "wto" else extract_batis
+    summary = {}
 
     def request(url, flow, sector=None):
         if trace["requests"]:
@@ -233,7 +248,9 @@ def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
         text = fetch(url, key)
         trace["stage"] = "validation"
         records = {}
-        for country, reported, year, value in extract(text, flow):
+        observations = (extract_wto(text, flow, summary.setdefault(flow, {})) if provider == "wto"
+                        else extract_batis(text, flow))
+        for country, reported, year, value in observations:
             if (reported not in SECTORS or (sector and reported != sector)
                     or not str(year).isdigit() or not 2005 <= int(year) <= last
                     or isinstance(value, bool) or not isfinite(float(value)) or float(value) < 0):
@@ -264,9 +281,21 @@ def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
     trace["stage"] = "matching"
     exports, imports = flows
     rows = [[*k, exports[k], imports[k]] for k in sorted(exports.keys() & imports.keys())]
-    if (len(rows) < 80 or max(r[2] for r in rows) < last - 3 or
-            any(not any(r[:2] == [p, s] for r in rows) for p in PARTNERS for s in SECTORS)):
-        raise ValueError("Insufficient matched coverage")
+    latest = max((row[2] for row in rows), default=None)
+    series = {tuple(row[:2]) for row in rows}
+    missing = [p+"-"+s for p in PARTNERS for s in SECTORS if (p, s) not in series]
+    if provider == "wto":
+        for flow, records in zip("XM", flows):
+            summary[flow]["eligible"] = len(records)
+            available = {(p,s) for p,s,y in records}
+            summary[flow]["missing"] = [p+"-"+s for p in PARTNERS for s in SECTORS if (p,s) not in available]
+        trace["coverage"] = dict(summary, matched=len(rows), latestYear=latest, missing=missing)
+    if len(rows) < 80:
+        raise ResponseIssue("insufficient_pairs")
+    if latest < last - 3:
+        raise ResponseIssue("old_series")
+    if missing:
+        raise ResponseIssue("missing_series")
     return {"source": provider, "checkedAt": at, "count": len(rows), "queries": links, "rows": rows}
 
 
@@ -291,7 +320,7 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
             after = {tuple(row[:3]) for row in edition["rows"]}
             if before and (len(before & after) < len(before) * .9 or
                            max(r[2] for r in before) > max(r[2] for r in after)):
-                raise ValueError("Coverage regressed")
+                raise ResponseIssue("coverage_regression")
             save(path, edition)
             status = "ok"
         except urllib.error.HTTPError as error:
@@ -319,6 +348,8 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
         if trace:
             # Only fields assigned locally. No exceptions, raw URLs, headers or provider text.
             receipt["requests"] = trace["requests"]
+            if "coverage" in trace:
+                receipt["coverage"] = trace["coverage"]
             if status != "ok":
                 receipt["stage"] = trace["stage"]
                 if trace["stage"] in {"request", "validation"}:

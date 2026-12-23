@@ -264,6 +264,29 @@ class WtoTest(unittest.TestCase):
                 self.assertNotIn("private-marker", raw + logs.getvalue())
                 self.assertEqual(json.loads(raw)[0]["reason"], reason)
 
+    def test_matching_diagnostics_never_publish_missing_pairs_or_provider_text_as_data(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:
+            def partial(url, key):
+                values = json.loads(sample(url, key))
+                if "AX6" in url:
+                    for row in values["Dataset"]:
+                        if row["PartnerEconomyCode"] == "840" and row["ProductOrSectorCode"] == "SC":
+                            row["FlagCode"] = "provider-only"
+                return json.dumps(values)
+            self.assertEqual(wto.refresh("wto","private-marker","2026-12-19",Path(folder),partial,lambda _: None),"invalid")
+            raw = (Path(folder)/"api-health.json").read_text()
+            check, = json.loads(raw)
+            self.assertEqual(check["reason"], "missing_series")
+            self.assertEqual(check["coverage"]["missing"], ["USA-SC"])
+            self.assertEqual(check["coverage"]["X"]["otherFlag"], 7)
+            self.assertEqual(check["coverage"]["X"]["eligible"], 105)
+            self.assertEqual(check["coverage"]["M"]["eligible"], 112)
+            self.assertEqual(check["coverage"]["matched"], 105)
+            self.assertEqual(check["coverage"]["latestYear"], 2025)
+            self.assertNotIn("provider-only", raw + logs.getvalue())
+            self.assertNotIn("private-marker", raw + logs.getvalue())
+            self.assertFalse((Path(folder)/"mirror/wto.json").exists())
+
     def test_batis_snapshot(self):
         data = json.loads((wto.WEB / "mirror/edition.json").read_text())
         self.assertEqual(data["source"], "batis")
