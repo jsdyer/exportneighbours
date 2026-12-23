@@ -2,6 +2,7 @@ from contextlib import redirect_stdout
 import io
 import gzip
 import zipfile
+import zlib
 import json
 from pathlib import Path
 import sys
@@ -211,6 +212,29 @@ class WtoTest(unittest.TestCase):
             response.read.return_value = raw
             with self.assertRaises(wto.ResponseIssue):
                 wto.decode_response(response, "private-marker")
+
+    def test_bounded_deflate_and_declared_charset(self):
+        response = MagicMock(status=200, headers={"Content-Type":"application/json"})
+        text = sample("AX6", "unused")
+        stream = zlib.compress(text.encode())
+        for body in (stream, stream[2:-4]):
+            response.read.return_value = body
+            self.assertEqual(wto.decode_response(response, "private-marker"), text)
+        for body in (stream[2:-5], stream[2:-4]*2, stream[:-1], stream*2,
+                     zlib.compress(b"x"*(wto.LIMIT+1)), zlib.compress(b"private-marker")):
+            response.read.return_value = body
+            with self.assertRaises(wto.ResponseIssue):
+                wto.decode_response(response, "private-marker")
+        text = '{"label":"Montréal"}'
+        response.read.return_value = text.encode("iso-8859-1")
+        with self.assertRaisesRegex(wto.ResponseIssue, "json_encoding"):
+            wto.decode_response(response, "private-marker")
+        response.headers = {"Content-Type":"application/json; charset=iso-8859-1"}
+        self.assertEqual(wto.decode_response(response, "private-marker"), text)
+        response.headers = {"Content-Type":"application/json"}
+        response.read.return_value = b"\xfe\x02unknown"
+        with self.assertRaisesRegex(wto.ResponseIssue, "binary_json"):
+            wto.decode_response(response, "private-marker")
 
     def test_fixed_receipt_reasons_and_no_retries(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:

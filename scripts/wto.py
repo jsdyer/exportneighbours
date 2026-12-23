@@ -2,6 +2,7 @@
 import csv
 from datetime import datetime, timezone
 import io
+from email.message import Message
 from http.client import HTTPException
 import json
 from math import isfinite
@@ -34,7 +35,8 @@ class ResponseIssue(ValueError):
     """Only fixed codes from this class may enter the public receipt."""
     CODES = {"size_limit", "encoding", "compression", "utf8", "private_field",
              "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography",
-             "archive", "unit", "indicator", "frequency", "missing_dimensions", "missing_value"}
+             "archive", "unit", "indicator", "frequency", "missing_dimensions", "missing_value",
+             "binary_json", "binary_download", "binary_text", "binary_other", "json_encoding"}
 
     def __init__(self, reason):
         self.reason = reason if reason in self.CODES else "unrecognised"
@@ -63,6 +65,50 @@ def wto_archive(raw):
         raise ResponseIssue("archive") from None
 
 
+def inflate(raw, bits):
+    decoder = zlib.decompressobj(bits)
+    try:
+        result = decoder.decompress(raw, LIMIT + 1)
+    except zlib.error:
+        raise ResponseIssue("compression") from None
+    if len(result) > LIMIT:
+        raise ResponseIssue("size_limit")
+    if not decoder.eof or decoder.unused_data:
+        raise ResponseIssue("compression")
+    return result
+
+
+def decode_wto_text(raw, content_type):
+    # Never substitute or drop undecodable characters. Some downloads identify
+    # the transfer as identity but carry a DEFLATE stream as their file body.
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    mime = Message()
+    mime["Content-Type"] = content_type
+    charset = mime.get_content_charset()
+    if raw.lstrip().startswith(b"{"):
+        if charset in {"iso-8859-1", "windows-1252"}:
+            return raw.decode(charset)
+        raise ResponseIssue("json_encoding")
+    try:
+        # A complete single stream must decode into the expected JSON envelope.
+        plain = inflate(raw, -15)
+    except ResponseIssue as issue:
+        if issue.reason != "compression":
+            raise
+        kind = mime.get_content_type()
+        reason = {"application/json": "binary_json", "application/octet-stream": "binary_download",
+                  "text/plain": "binary_text", "text/html": "binary_text"}.get(kind, "binary_other")
+        raise ResponseIssue(reason) from None
+    if not plain.lstrip().startswith(b"{"):
+        raise ResponseIssue("compression")
+    return plain.decode("utf-8-sig")
+
+
 def decode_response(response, key):
     if response.status != 200:
         raise urllib.error.HTTPError(None, response.status, "Unexpected status", {}, None)
@@ -74,18 +120,11 @@ def decode_response(response, key):
             (not length.isdecimal() or int(length) != len(raw))):
         raise ResponseIssue("incomplete")
     encoding = response.headers.get("Content-Encoding", "identity").lower().strip()
-    # A compressed download can have identity HTTP transfer encoding.
-    # Recognize only fixed file signatures. The same expansion limits apply.
     if encoding == "gzip" or (key and encoding == "identity" and raw.startswith(b"\x1f\x8b")):
-        decoder = zlib.decompressobj(31)
-        try:
-            raw = decoder.decompress(raw, LIMIT + 1)
-        except zlib.error:
-            raise ResponseIssue("compression") from None
-        if len(raw) > LIMIT:
-            raise ResponseIssue("size_limit")
-        if not decoder.eof or decoder.unused_data:
-            raise ResponseIssue("compression")
+        raw = inflate(raw, 31)
+    elif encoding == "deflate" or (key and encoding == "identity" and
+            raw.startswith((b"x\x01", b"x\x5e", b"x\x9c", b"x\xda"))):
+        raw = inflate(raw, 15)
     elif encoding != "identity":
         raise ResponseIssue("encoding")
     elif key and raw.startswith(b"PK\x03\x04"):
@@ -95,7 +134,7 @@ def decode_response(response, key):
     if key and key.encode() in raw:
         raise ResponseIssue("private_field")
     try:
-        text = raw.decode("utf-16" if key and raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig")
+        text = decode_wto_text(raw, response.headers.get("Content-Type", "")) if key and encoding == "identity" else raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ResponseIssue("utf8") from None
     if key and key in text:
@@ -110,7 +149,8 @@ def read(url, key=None):
             raise ValueError("Wrong API origin")
         if not key.isascii() or not key.isprintable() or any(c.isspace() for c in key):
             raise ResponseIssue("key_format")
-        headers.update({"Ocp-Apim-Subscription-Key": key, "Accept": "application/json"})
+        headers.update({"Ocp-Apim-Subscription-Key": key, "Accept": "application/json",
+                        "Accept-Encoding": "gzip, deflate"})
     payload = None
     if key:
         fields = dict(parse_qsl(urlsplit(url).query))
