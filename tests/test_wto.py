@@ -1,6 +1,7 @@
 from contextlib import redirect_stdout
 import io
 import gzip
+import zipfile
 import json
 from pathlib import Path
 import sys
@@ -189,6 +190,27 @@ class WtoTest(unittest.TestCase):
             self.assertEqual(error.exception.code, status)
         with self.assertRaisesRegex(wto.ResponseIssue, "key_format"):
             wto.read(wto.urls("wto", 2025)[0], "private-marker\nheader")
+
+    def test_identity_transfer_compressed_downloads_and_bom(self):
+        response = MagicMock(status=200, headers={})
+        text = sample("AX6", "unused")
+        def zipped(*entries):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                for name, body in entries:
+                    archive.writestr(name, body)
+            return buf.getvalue()
+        for raw in (gzip.compress(text.encode()), zipped(("trade.json", text)), text.encode("utf-16")):
+            response.read.return_value = raw
+            decoded = wto.decode_response(response, "private-marker")
+            self.assertEqual(decoded, text)
+            self.assertTrue(list(wto.extract_wto(decoded, "X")))
+        for raw in (zipped(("a.json", text), ("b.json", text)), zipped(("data.csv", text)),
+                    zipped(("a.json", "x"*(wto.LIMIT+1))), zipped(("a.json", text))[:-8],
+                    "private-marker".encode("utf-16"), gzip.compress(b"private-marker")):
+            response.read.return_value = raw
+            with self.assertRaises(wto.ResponseIssue):
+                wto.decode_response(response, "private-marker")
 
     def test_fixed_receipt_reasons_and_no_retries(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:

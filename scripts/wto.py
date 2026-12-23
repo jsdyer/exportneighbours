@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 import time
 import urllib.error
+import zipfile
 import zlib
 import urllib.request
 from urllib.parse import parse_qsl, urlsplit
@@ -32,11 +33,34 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class ResponseIssue(ValueError):
     """Only fixed codes from this class may enter the public receipt."""
     CODES = {"size_limit", "encoding", "compression", "utf8", "private_field",
-             "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography"}
+             "incomplete", "empty", "key_format", "json", "dataset", "dimensions", "geography",
+             "archive", "unit", "indicator", "frequency", "missing_dimensions", "missing_value"}
 
     def __init__(self, reason):
         self.reason = reason if reason in self.CODES else "unrecognised"
         super().__init__(self.reason)
+
+
+def wto_archive(raw):
+    # Read one ordinary JSON member in memory. Never extract paths to disk.
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            members = archive.infolist()
+            if len(members) != 1:
+                raise ResponseIssue("archive")
+            item = members[0]
+            if (item.flag_bits & 1 or item.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
+                    or not item.filename.lower().endswith(".json")):
+                raise ResponseIssue("archive")
+            if item.file_size > LIMIT:
+                raise ResponseIssue("size_limit")
+            with archive.open(item) as member:
+                payload = member.read(LIMIT + 1)
+            if len(payload) != item.file_size:
+                raise ResponseIssue("incomplete")
+            return payload
+    except (zipfile.BadZipFile, EOFError, RuntimeError, zlib.error):
+        raise ResponseIssue("archive") from None
 
 
 def decode_response(response, key):
@@ -50,7 +74,9 @@ def decode_response(response, key):
             (not length.isdecimal() or int(length) != len(raw))):
         raise ResponseIssue("incomplete")
     encoding = response.headers.get("Content-Encoding", "identity").lower().strip()
-    if encoding == "gzip":
+    # A compressed download can have identity HTTP transfer encoding.
+    # Recognize only fixed file signatures. The same expansion limits apply.
+    if encoding == "gzip" or (key and encoding == "identity" and raw.startswith(b"\x1f\x8b")):
         decoder = zlib.decompressobj(31)
         try:
             raw = decoder.decompress(raw, LIMIT + 1)
@@ -62,14 +88,19 @@ def decode_response(response, key):
             raise ResponseIssue("compression")
     elif encoding != "identity":
         raise ResponseIssue("encoding")
+    elif key and raw.startswith(b"PK\x03\x04"):
+        raw = wto_archive(raw)
     if not raw:
         raise ResponseIssue("empty")
     if key and key.encode() in raw:
         raise ResponseIssue("private_field")
     try:
-        return raw.decode("utf-8-sig")
+        text = raw.decode("utf-16" if key and raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig")
     except UnicodeDecodeError:
         raise ResponseIssue("utf8") from None
+    if key and key in text:
+        raise ResponseIssue("private_field")
+    return text
 
 
 def read(url, key=None):
@@ -139,10 +170,17 @@ def extract_wto(text, flow):
         raise ResponseIssue("dataset")
     dataset = payload["Dataset"]
     for row in dataset:
-        if (row["IndicatorCode"] != f"ITS_CS_A{flow}6"
-                or row["Unit"].strip().lower() not in {"million us dollar", "million us dollars"}
-                or row.get("FrequencyCode", "A") != "A"):
-            raise ResponseIssue("dimensions")
+        if not isinstance(row, dict) or not {"IndicatorCode", "Unit", "ReportingEconomyCode",
+                "PartnerEconomyCode", "ProductOrSectorCode", "Year"} <= row.keys():
+            raise ResponseIssue("missing_dimensions")
+        if "Value" not in row:
+            raise ResponseIssue("missing_value")
+        if row["IndicatorCode"] != f"ITS_CS_A{flow}6":
+            raise ResponseIssue("indicator")
+        if not isinstance(row["Unit"], str) or row["Unit"].strip().lower() not in {"million us dollar", "million us dollars"}:
+            raise ResponseIssue("unit")
+        if row.get("FrequencyCode", "A") != "A":
+            raise ResponseIssue("frequency")
         origin, dest = (str(row[k]).zfill(3) for k in ("ReportingEconomyCode", "PartnerEconomyCode"))
         if flow == "M":
             origin, dest = dest, origin
