@@ -71,6 +71,8 @@ GitHub Actions schedules refreshes through [pages.yml](.github/workflows/pages.y
 The [CoolCode VPS watchdog](https://github.com/jsdyer/jsdyer.github.io/tree/main/services/refresh-watchdog) checks the central registry every five minutes. With GitHub App access, it can request an overdue run through GitHub Actions after a grace period. A dispatch alone does not confirm publication. Compare the [run history](https://github.com/jsdyer/exportneighbours/actions) with the published timestamps in the [target list](https://github.com/jsdyer/jsdyer.github.io/blob/main/services/refresh-watchdog/targets.json).
 <!-- /schedule-reliability -->
 
+The Pages workflow queues overlapping main builds and checks the current revision under the deployment lock. This prevents a slower build from publishing an older provider receipt over a newer one. When a deployment is skipped, check the build on the current main revision.
+
 ## Annual mirror comparisons for services
 
 Canadian exports of travel and transport services are matched to each partner’s imports from Canada, by year and sector. Values are current US dollars in millions. A positive gap means the importing partner recorded more. These are national balance-of-payments services figures. Do not combine them with provincial merchandise flows in Canadian dollars.
