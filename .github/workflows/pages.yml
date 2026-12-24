@@ -144,20 +144,7 @@ jobs:
             echo 'A newer main revision superseded this check.'
             exit 0
           fi
-          python3 - <<'PY'
-          import gzip, json, shutil
-          from pathlib import Path
-
-          def edition(folder):
-              meta = json.loads((folder / 'edition.json').read_text())
-              meta.pop('retrieved')
-              return meta, [gzip.decompress((folder / name).read_bytes()) for name in ('exports.csv.gz','interprovincial.json.gz')]
-
-          old, new = Path('data'), Path('checked-trade')
-          if edition(old) != edition(new):
-              for name in ('edition.json','exports.csv.gz','interprovincial.json.gz'):
-                  shutil.copyfile(new / name, old / name)
-          PY
+          python3 scripts/snapshot.py
           git add -- data/exports.csv.gz data/edition.json data/interprovincial.json.gz
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
