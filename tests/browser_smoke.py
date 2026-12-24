@@ -172,6 +172,8 @@ def check_mirror(page, base, screenshots=None):
     # Exercise the second edition and a stale receipt without external requests.
     fixture = json.loads((ROOT / 'web/mirror/edition.json').read_text())
     fixture['source'] = 'wto'
+    fixture['historical'] = True
+    fixture['rows'] = [row for row in fixture['rows'] if row[:2] != ['MEX', 'SC'] and row[2] <= 2021]
     checked = fixture['checkedAt']
     health = [{'key': 'WTO_API_KEY', 'status': 'ok', 'checkedAt': checked, 'lastSuccessAt': checked}]
     page.route('**/api-health.json', lambda route: route.fulfill(json=health))
@@ -182,6 +184,21 @@ def check_mirror(page, base, screenshots=None):
         page.select_option('#source', 'wto')
         assert 'WTO Statistics' in page.inner_text('#source-note')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        assert 'historical through 2021' in page.inner_text('#source-note')
+        page.select_option('#partner', 'MEX')
+        assert page.is_disabled('#year') and not page.is_visible('#series')
+        assert not page.is_visible('#results')
+        assert 'no matching transport' in page.inner_text('#no-pairs')
+        page.reload()
+        page.wait_for_selector('#no-pairs')
+        assert page.input_value('#partner') == 'MEX'
+        assert page.input_value('#source') == 'wto'
+        page.select_option('#source', 'batis')
+        assert page.is_visible('#results') and page.is_visible('#series')
+        assert 'Mexico' in page.inner_text('#title')
+        page.select_option('#service', 'SD')
+        page.select_option('#source', 'wto')
+        assert page.is_enabled('#year') and not page.is_visible('#no-pairs')
         health[0]['status'] = 'rejected'
         page.reload()
         page.wait_for_selector('#source')

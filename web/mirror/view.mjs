@@ -1,4 +1,4 @@
-import { partners, services, titles, series, asCSV, healthMessage } from './model.mjs'
+import { partners, services, editionTitle, series, asCSV, healthMessage } from './model.mjs'
 
 const el = id => document.getElementById(id)
 const put = (id, value) => { el(id).textContent = value }
@@ -58,6 +58,18 @@ function render(requestedYear) {
   const partner = el('partner').value
   const sector = el('service').value
   const rows = series(data, partner, sector)
+  const hash = new URLSearchParams({partner, service: sector, source: data.source})
+  el('year').disabled = !rows.length
+  el('results').hidden = el('series').hidden = !rows.length
+  el('no-pairs').hidden = Boolean(rows.length)
+  if (!rows.length) {
+    el('year').replaceChildren(new Option('Unavailable', ''))
+    put('no-pairs', editionTitle(data) + ' has no matching ' + services.get(sector).toLowerCase() +
+      ' reports for ' + partners.get(partner) + '. Change source or select a different service.')
+    history.replaceState(null, '', '#' + hash)
+    el('share').href = location.href
+    return
+  }
   const row = rows.find(r => r.year === requestedYear) || rows[0]
   el('year').replaceChildren(...rows.map(r => new Option(r.year, r.year)))
   el('year').value = row.year
@@ -71,10 +83,10 @@ function render(requestedYear) {
   put('explanation', row.gap === 0 ? 'Both reports agree.' :
     'Partner imports were ' + (row.percent === null ? number(Math.abs(row.gap)) + ' million' :
       number(Math.abs(row.percent)) + '%') + (row.gap > 0 ? ' higher' : ' lower') + ' than Canadian exports.')
-  put('source-note', 'Current US dollars · ' + titles.get(data.source) + ' · Retrieved ' +
+  put('source-note', 'Current US dollars · ' + editionTitle(data) + ' · Retrieved ' +
     data.checkedAt.slice(0, 10) + ' · ' + rows.length + ' matched years')
   drawChart(rows, row.year)
-  const hash = new URLSearchParams({partner, service: sector, year: row.year, source: data.source})
+  hash.set('year', row.year)
   history.replaceState(null, '', '#' + hash)
   el('share').href = location.href
 }
@@ -103,7 +115,7 @@ async function load() {
     }
   }
   for (const [key, name] of partners) el('partner').add(new Option(name, key))
-  for (const key of editions.keys()) el('source').add(new Option(titles.get(key), key))
+  for (const key of editions.keys()) el('source').add(new Option(editionTitle(editions.get(key)), key))
   el('edition-control').hidden = editions.size < 2
   const hash = new URLSearchParams(location.hash.slice(1))
   for (const [id, choices] of [['partner', partners], ['service', services], ['source', editions]]) {
@@ -127,7 +139,7 @@ async function load() {
   })
   render(Number(hash.get('year')))
   el('loading').hidden = true
-  el('compare').hidden = el('series').hidden = false
+  el('compare').hidden = false
 }
 
 load().catch(() => {

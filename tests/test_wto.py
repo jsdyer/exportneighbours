@@ -287,6 +287,72 @@ class WtoTest(unittest.TestCase):
             self.assertNotIn("private-marker", raw + logs.getvalue())
             self.assertFalse((Path(folder)/"mirror/wto.json").exists())
 
+    def test_historical_wto_requires_reviewed_bilateral_coverage(self):
+        # Reproduce the observed coverage, with synthetic values only.
+        def history(url, key):
+            exporting = "AX6" in url
+            rows = []
+            for record in json.loads(sample(url, key))["Dataset"]:
+                if record["Year"] != 2021:
+                    continue
+                if exporting:
+                    years = range(2005, 2022)
+                elif record["ReportingEconomyCode"] == "484" and record["ProductOrSectorCode"] == "SC":
+                    continue
+                elif record["ReportingEconomyCode"] == "840":
+                    years = range(2009, 2026)
+                else:
+                    years = range(2010, 2025)
+                rows.extend(dict(record, Year=year) for year in years)
+            return json.dumps({"Dataset": rows})
+
+        def changed(flow, modify):
+            def fetch(url, key):
+                data = json.loads(history(url, key))
+                if flow in url:
+                    modify(data["Dataset"])
+                return json.dumps(data)
+            return fetch
+
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as logs:
+            root = Path(folder)
+            def run(fetch):
+                return wto.refresh("wto", "private-marker", "2026-12-24", root, fetch, lambda _: None)
+            self.assertEqual(run(history), "ok")
+            receipt, = json.loads((root / "api-health.json").read_text())
+            self.assertTrue(receipt["coverage"]["historical"])
+            self.assertEqual(receipt["coverage"]["missing"], ["MEX-SC"])
+            self.assertEqual(receipt["coverage"]["latestYear"], 2021)
+            path = root / "mirror/wto.json"
+            saved = path.read_bytes()
+            edition = json.loads(saved)
+            self.assertTrue(edition["historical"])
+            self.assertEqual(edition["count"], 182)
+            self.assertNotIn("private-marker", logs.getvalue() + saved.decode())
+            # One lost unmatched observation on either side also fails.
+            for flow, index in [("AX6", 0), ("AM6", -1)]:
+                self.assertEqual(run(changed(flow, lambda rows: rows.pop(index))), "invalid")
+            # Same counts and years, but an existing bilateral pair was lost.
+            self.assertEqual(run(changed("AM6", lambda rows: rows[0].update(Year=2008))), "invalid")
+            self.assertEqual(json.loads((root / "api-health.json").read_text())[0]["reason"], "coverage_regression")
+            self.assertEqual(path.read_bytes(), saved)
+            # A full edition never silently becomes a historical edition.
+            path.unlink()
+            self.assertEqual(run(sample), "ok")
+            previous = path.read_bytes()
+            self.assertEqual(run(history), "invalid")
+            self.assertEqual(path.read_bytes(), previous)
+
+    def test_historical_baseline_does_not_excuse_other_failures(self):
+        baseline = {"latestYear": 2021, "matched": 182, "missing": ["MEX-SC"],
+                    "X": {"eligible": 272, "missing": []},
+                    "M": {"eligible": 229, "missing": ["MEX-SC"]}}
+        self.assertTrue(wto.historical_coverage(baseline))
+        for change in ({"latestYear": 2020}, {"matched": 181},
+                       {"missing": ["USA-SD"], "M": {"eligible": 229, "missing": ["USA-SD"]}},
+                       {"X": {"eligible": 272, "missing": ["MEX-SC"]}}):
+            self.assertFalse(wto.historical_coverage({**baseline, **change}))
+
     def test_batis_snapshot(self):
         data = json.loads((wto.WEB / "mirror/edition.json").read_text())
         self.assertEqual(data["source"], "batis")

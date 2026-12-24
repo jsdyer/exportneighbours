@@ -33,3 +33,11 @@ test('WTO diagnostic identifies the failed part separately from the usable editi
   assert.match(healthMessage(failure), /Canadian exports request failed for transport.*OECD/)
   assert.doesNotMatch(healthMessage({...failure, stage:'secret error'}), /secret/)
 })
+test('Historical comparisons carry the final year into notices and CSV', () => {
+  const edition = {...data, source:'wto', historical:true}
+  const notice = healthMessage({checkedAt: data.checkedAt, key:'WTO_API_KEY', status:'ok',
+    coverage:{historical:true, latestYear:2024, matched:4, missing:['MEX-SC']}})
+  assert.match(notice, /through 2024.*Mexico.*transport/)
+  assert.match(asCSV(edition, 'USA', 'SC'), /WTO Statistics · historical through 2024/)
+  assert.deepEqual(series(edition, 'MEX', 'SC'), [])
+})

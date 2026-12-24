@@ -234,6 +234,19 @@ def extract_wto(text, flow, summary=None):
         summary[bucket] = summary.get(bucket, 0) + 1
 
 
+def historical_coverage(coverage):
+    """Baseline from four successful response pairs on 23–24 December 2026.
+
+    These bilateral reports have different coverage from the current BaTIS
+    edition. Require both directions and every historically matched series.
+    """
+    exports, imports = coverage["X"], coverage["M"]
+    return (coverage["latestYear"] >= 2021 and coverage["matched"] >= 182
+            and exports["eligible"] >= 272 and not exports["missing"]
+            and imports["eligible"] >= 229 and imports["missing"] in ([], ["MEX-SC"])
+            and coverage["missing"] == imports["missing"])
+
+
 def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
     last = int(at[:4]) - 1
     trace = {} if trace is None else trace
@@ -292,11 +305,13 @@ def collect(provider, at, key=None, fetch=read, pause=time.sleep, trace=None):
         trace["coverage"] = dict(summary, matched=len(rows), latestYear=latest, missing=missing)
     if len(rows) < 80:
         raise ResponseIssue("insufficient_pairs")
-    if latest < last - 3:
-        raise ResponseIssue("old_series")
-    if missing:
-        raise ResponseIssue("missing_series")
-    return {"source": provider, "checkedAt": at, "count": len(rows), "queries": links, "rows": rows}
+    edition = {"source": provider, "checkedAt": at, "count": len(rows), "queries": links, "rows": rows}
+    if latest < last - 3 or missing:
+        if provider != "wto" or not historical_coverage(trace["coverage"]):
+            raise ResponseIssue("old_series" if latest < last - 3 else "missing_series")
+        # Never fill a gap from another provider or promote the archive to a current release.
+        edition["historical"] = trace["coverage"]["historical"] = True
+    return edition
 
 
 def save(path, data):
@@ -318,10 +333,17 @@ def refresh(provider, key, at, web=WEB, fetch=read, pause=time.sleep):
             trace["stage"] = "coverage"
             before = {tuple(row[:3]) for row in previous.get("rows", [])}
             after = {tuple(row[:3]) for row in edition["rows"]}
+            # Reject a downgrade of a full edition or the loss of any archived pair.
+            if (edition.get("historical") and before and not previous.get("historical")
+                    or previous.get("historical") and not before <= after):
+                raise ResponseIssue("coverage_regression")
             if before and (len(before & after) < len(before) * .9 or
                            max(r[2] for r in before) > max(r[2] for r in after)):
                 raise ResponseIssue("coverage_regression")
             save(path, edition)
+            if edition.get("historical"):
+                print(f"WTO historical comparison through {trace['coverage']['latestYear']}, "
+                      f"{edition['count']} matched pairs. Unavailable series: {trace['coverage']['missing']}")
             status = "ok"
         except urllib.error.HTTPError as error:
             code = error.code

@@ -30,7 +30,8 @@
       <label>Matched year<select id="year"></select></label>
       <label id="edition-control" hidden>Source<select id="source"></select></label>
     </div>
-    <div aria-live="polite">
+    <p id="no-pairs" role="status" hidden></p>
+    <div id="results" aria-live="polite">
       <h2 id="title"></h2>
       <p id="definition"></p>
       <div class="metrics">
@@ -59,7 +60,7 @@
   <section aria-labelledby="notes">
     <h2 id="notes">Why the numbers differ</h2>
     <p>These figures describe the same flow of services from two perspectives. A trade balance would compare Canada’s exports with Canada’s own imports. Countries can use different surveys, record transactions in different years or classify a payment differently. A gap alone cannot identify the cause.</p>
-    <p>We match a partner, sector and calendar year from 2005 onward. The two sources can cover different years. We keep each edition separate and leave unmatched years out of the calculations. Prices and exchange rates can change the dollar values even if the amount of service stays the same.</p>
+    <p>We match a partner, sector and calendar year from 2005 onward. OECD–WTO BaTIS opens first. The separate WTO edition can end earlier and omit some partner and service combinations. Its retrieval date tells you when we checked the source. We keep each edition separate and leave unmatched years out of the calculations. Prices and exchange rates can change the dollar values even if the amount of service stays the same.</p>
     <p>OECD (2026), <a href="https://data-explorer.oecd.org/vis?df%5Bag%5D=OECD.SDD.TPS&amp;df%5Bid%5D=DSD_BATIS%40DF_BATIS&amp;df%5Bvs%5D=1.0">OECD–WTO Balanced Trade in Services (BaTIS)</a>, OECD Data Explorer. We use its reported series with normal observation status, excluding imputed, adjusted and balanced entries. Some reported figures may be rescaled to world totals. <a href="./edition.json">Access date, queries and pairs</a> · <a href="https://www.oecd.org/en/about/terms-conditions.html">OECD terms</a></p>
     <p>The separate <a href="https://data.wto.org/dataset/comservices">WTO commercial services</a> check looks for annual export and import series ITS_CS_AX6 and ITS_CS_AM6. Both sources follow the balance-of-payments classification for transport (SC) and travel (SD). The national services figures here use US dollars. The other views use Canadian dollars.</p>
   </section>
