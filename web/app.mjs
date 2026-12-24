@@ -1,4 +1,5 @@
-import {monthsFor, compare, totals, csv, productOptions} from './model.mjs?v=trade2';
+import {drawShift} from './shift.mjs';
+import {monthsFor, compare, totals, csv, productOptions} from './model.mjs?v=trade4';
 
 const by = id => document.getElementById(id);
 const nf = new Intl.NumberFormat('en-CA',{maximumFractionDigits:0});
@@ -60,13 +61,19 @@ function markDestination(code){
     button.setAttribute('aria-current',String(button.dataset.code===code));
   }
 }
+function writeLink(){
+  const url=new URL(location.href);
+  for(const key of ['province','product','month','mode','destination'])url.searchParams.set(key,by(key).value);
+  if(by('shift-year').value)url.searchParams.set('baseline',by('shift-year').value);
+  else url.searchParams.delete('baseline');
+  history.replaceState(null,'',url);
+  url.hash='';by('permalink').href=url.href;
+  url.hash='shift';by('shift-link').href=url.href;
+}
 function drawSeries() {
   const code=by('destination').value, end=by('month').value;
   markDestination(code);
-  const url = new URL(location.href);
-  for (const id of ['province','product','month','mode','destination']) url.searchParams.set(id,by(id).value);
-  by('permalink').href=url;
-  history.replaceState(null,'',url);
+  writeLink();
   const months=edition.months.filter(m=>m<=end);
   const points=months.map(month=>{
     const {countries,total}=totals(data,[month]);
@@ -97,6 +104,9 @@ function display() {
   text('change',top?.change != null ? 'This destination held '+pct(top.oldShare)+' in the matching period a year earlier ('+pp(top.change)+' this year).'
     : 'A year-over-year share comparison needs published positive totals in both periods.');
   text('comparison',periods.previous.length ? 'Compared with '+range(periods.previous)+'. Share changes are in percentage points (pp).' : 'The matching period a year earlier falls outside this edition.');
+  drawShift({data,edition,periods,range,writeLink,chooseDestination(code){
+    by('destination').value=code;drawSeries();by('history').focus();by('history').scrollIntoView();
+  }});
   drawTable();
   const historyCodes=new Set(report.rows.map(r=>r.code));
   for (const m of edition.months.filter(m=>m<=month)) for(const c of Object.keys(data[m]||{})) historyCodes.add(c);
@@ -165,6 +175,7 @@ try {
   }
   by('destination').dataset.preferred=params.get('destination')||'';
   await update();
+  if(location.hash==="#shift")by("shift").scrollIntoView();
 } catch {
   text('edition','The saved edition could not be loaded. Reload this page to try again.');
 }

@@ -12,6 +12,19 @@
 <div id="result" hidden><section aria-labelledby="period-title"><h2 id="period-title"></h2><p id="definition"></p>
 <div class="metrics"><div><span>Total domestic export value</span><strong id="value"></strong></div><div><span>Largest destination by value</span><strong id="leader"></strong></div><div><span>Largest destination’s share</span><strong id="lead-share"></strong></div></div>
 <p id="change"></p><a id="permalink">Link to this comparison</a></section>
+<section id="shift" aria-labelledby="shift-title">
+<div class="s-head"><h2 id="shift-title">Who made up the difference?</h2><label>Compare with<select id="shift-year"></select></label></div>
+<p id="shift-name"></p><p id="shift-lead" role="status"></p>
+<div id="shift-details" hidden>
+<p id="shift-when"></p>
+<div id="shift-bars"></div><div class="s-key"><span>← Lower exports</span><span>Higher exports →</span></div>
+<p id="shift-note"></p>
+<div id="shift-movers"><h3>Largest changes outside the U.S.</h3><p>Pick a market to inspect its monthly share.</p><div id="shift-markets"></div></div>
+<details><summary>Exact dollar changes and definitions</summary><div class="tablewrap" tabindex="0" role="region" aria-label="Amounts in Canadian dollars"><table><thead><tr><th>Market</th><th>Earlier</th><th>Now</th><th>Change</th></tr></thead><tbody id="shift-values"></tbody></table></div>
+<p>The same months are compared. Other markets include every recorded destination except the United States. A missing row adds no reported value. Coverage equals the positive change elsewhere divided by the U.S. decline, and can exceed 100%. No causal effect of tariffs is assumed.</p>
+<p>The comparison year here applies only to these bars. Destination mix below always compares with the preceding year. For broader sectors, <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210017501">Statistics Canada table 12-10-0175-01</a> groups products by NAPCS. Check trade flow and classification before comparing with these HS products.</p></details>
+<div class="s-actions"><button id="shift-save">Download changes (CSV)</button><a id="shift-link">Link to this breakdown</a></div></div>
+</section>
 <section aria-labelledby="mix"><h2 id="mix">Destination mix</h2><p>Choose a destination to see its monthly history. Each bar shows its share of total export value.</p><p id="comparison"></p><div class="tablewrap"><table><thead><tr><th>Destination</th><th>Value (CAD)</th><th>Share</th><th>Year-over-year share change</th></tr></thead><tbody id="ranking"></tbody></table></div>
 <button id="more" hidden></button> <button id="download">Download this comparison (CSV)</button></section>
 <section aria-labelledby="history"><h2 tabindex="-1" id="history">Follow one destination</h2><label>Destination<select id="destination"></select></label><p id="trend-label"></p><div id="bars"></div>
@@ -19,5 +32,5 @@
 </div><section aria-labelledby="method"><h2 id="method">What the figures measure</h2>
 <p>Statistics Canada’s customs records assign domestic goods to the province where they were grown, mined or manufactured. Destination means the last country known when the goods were exported. Each share divides that destination’s recorded value by the value going to all destinations for the same province, product and period.</p>
 <p>Values are current Canadian dollars. Price changes and shipment volumes can both affect the result. A missing destination row contributes no reported value. If a product has no positive total, its shares are unavailable. Product groups overlap with their broader chapters and all merchandise.</p>
-<p><a href="./data/exports.csv.gz" download>Download the full monthly dataset (CSV, gzip)</a> · <a href="https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde">Statistics Canada source</a> · <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a></p></section></main>
-<footer class="frame"><a href="{{SOURCE_URL}}">Source and field guide</a> · {{ISSUE_LINK}}</footer><script type="module" src="./app.mjs?v=trade3"></script></body></html>
+<p><a href="./data/exports.csv.gz" download>Download the full monthly dataset (CSV, gzip)</a> · <a href="https://github.com/jsdyer/exportneighbours/commits/main/data/exports.csv.gz">Earlier captures</a> · <a href="https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde">Statistics Canada source</a> · <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a></p></section></main>
+<footer class="frame"><a href="{{SOURCE_URL}}">Source and field guide</a> · {{ISSUE_LINK}}</footer><script type="module" src="./app.mjs?v=trade4"></script></body></html>

@@ -1,7 +1,7 @@
 {
   "id": "exportneighbours",
   "title": "Export Neighbours",
-  "description": "Compare Canadian trade with individual U.S. states since 1990, follow goods to overseas markets and trace trade between provinces.",
+  "description": "Compare U.S. and other markets for Canadian exports by province and product. Explore trade with individual U.S. states, overseas partners and other provinces.",
   "category": "money",
   "tags": [
     "exports",
@@ -28,7 +28,10 @@
     "OECD",
     "trade in services",
     "travel",
-    "transport"
+    "transport",
+    "trade diversification",
+    "U.S. tariffs",
+    "export shifts"
   ],
   "icon": "chart-candlestick",
   "url": "/exportneighbours/",

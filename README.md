@@ -3,10 +3,19 @@
 [Explore export destinations on CoolCode](https://coolcode.ca/exportneighbours/)
 
 <!-- coolcode:guide -->
+Try Ontario cars through October 2026. The change bars compare U.S. sales, all other markets and the net change with the same months in an earlier year. Change the comparison year or pick an overseas market to inspect its monthly share.
 Search international goods by name or HS code. Try maple syrup from Quebec or cars from Ontario. Select a destination in the ranking to see its monthly share and share the comparison link. For trade inside Canada, compare Nova Scotia’s exports before and after adjusting for prices, or follow one route such as British Columbia to Alberta. Route estimates arrive later than provincial totals.
 Open U.S. states to compare two partners over the same months each year. Try Ontario transport equipment, compare Michigan and Ohio, then switch to shares. Move the year slider to inspect individual months. Reverse direction to see imports by Canadian customs clearance. Choose a state or a goods section in the ranking to redraw the history.
 Open Services mirror to see what U.S. visitors spent in Canada from both countries’ perspectives. Choose transport to see a different sector. A gap is a reporting difference for one flow of services. Start with OECD–WTO BaTIS for broader coverage. When the separate WTO edition is marked historical, check its last matched year before comparing sources.
 <!-- /coolcode:guide -->
+
+## Who made up the difference?
+
+[Ontario passenger vehicles, January–October 2026](https://coolcode.ca/exportneighbours/?province=ON&product=hs8703&mode=ytd&month=202610&baseline=2025#shift) and [B.C. softwood lumber](https://coolcode.ca/exportneighbours/?province=BC&product=softwood&mode=ytd&month=202610&baseline=2025#shift) illustrate two different outcomes. Find a product and choose any available province, period and earlier comparison year. The change bars and CSV use the same months in both years. Destination rankings retain their one-year comparison.
+
+For each period sum every reported domestic export row, then subtract U.S. destinations to obtain the rest of the world. An absent destination contributes no reported value. Require positive overall totals for both periods. Only a U.S. decline has an offset denominator. Divide the positive part of the change in other markets by that decline. Gains can exceed the loss. A larger share alone does not imply growth. Compare nominal CAD, without assigning any change to tariffs. [Table 12-10-0175-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1210017501) offers broader NAPCS context. Its sectors and trade-flow definitions cannot be substituted for individual HS lines.
+
+After successful main deployments the archive job compares the validated monthly extract, product metadata and annual interprovincial file with the last saved set. Changed observations and classifications, including revisions within the same month, are retained in [Git history](https://github.com/jsdyer/exportneighbours/commits/main/data/exports.csv.gz). A date-only check stays on the live edition. To recover a prior edition, check out its commit and run the offline builder. A stale deployment or a concurrent main update leaves the previous capture intact.
 
 ## Trade by U.S. state
 

@@ -73,6 +73,17 @@ jobs:
           path: dist/
           include-hidden-files: true
           retention-days: 7
+      - name: Stage the checked domestic export edition
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: checked-trade
+          path: |
+            data/exports.csv.gz
+            data/edition.json
+            data/interprovincial.json.gz
+          if-no-files-found: error
+          retention-days: 7
       - name: Package Pages site
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.identity.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v5
@@ -81,6 +92,8 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true'
     needs: build
+    outputs:
+      published: ${{ steps.current.outputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -109,3 +122,46 @@ jobs:
       - uses: actions/deploy-pages@v5
         if: steps.current.outputs.publish == 'true'
         id: publish
+  archive:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.deploy.outputs.published == 'true'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@v5
+        with:
+          name: checked-trade
+          path: checked-trade
+      - name: Preserve revised monthly and annual extracts
+        run: |
+          set -euo pipefail
+          if test "$(git rev-parse HEAD)" != "$GITHUB_SHA"; then
+            echo 'A newer main revision superseded this check.'
+            exit 0
+          fi
+          python3 - <<'PY'
+          import gzip, json, shutil
+          from pathlib import Path
+
+          def edition(folder):
+              meta = json.loads((folder / 'edition.json').read_text())
+              meta.pop('retrieved')
+              return meta, [gzip.decompress((folder / name).read_bytes()) for name in ('exports.csv.gz','interprovincial.json.gz')]
+
+          old, new = Path('data'), Path('checked-trade')
+          if edition(old) != edition(new):
+              for name in ('edition.json','exports.csv.gz','interprovincial.json.gz'):
+                  shutil.copyfile(new / name, old / name)
+          PY
+          git add -- data/exports.csv.gz data/edition.json data/interprovincial.json.gz
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Preserve published domestic and interprovincial trade revisions'
+            git push origin HEAD:main
+          fi

@@ -40,3 +40,25 @@ test('published zeros and missing pairs remain distinct and units stay separate'
   assert.deepEqual(delta(0,9),{amount:9,percent:null});
   assert.equal(select(data,{...choice,mode:'totals',start:2024,end:2025}).selected.percent,20);
 });
+
+import {tradeShift,shiftYears} from '../web/model.mjs';
+test('offset uses dollar changes including small destinations and losses',()=>{
+  const data={'202301':{US:500,GB:20,CL:40},'202601':{US:400,GB:100,FR:15}};
+  const s=tradeShift(data,['202601'],'2023');
+  assert.deepEqual([s.america,s.other,s.net,s.offset],[-100,55,-45,55]);
+  assert.deepEqual(s.partners.map(r=>r.delta),[80,-40,15]);
+  assert.equal(s.groups[0].delta+s.groups[1].delta,s.groups[2].delta);
+});
+test('a share gain can hide falling sales to the rest of the world',()=>{
+  const s=tradeShift({'202401':{US:200,MX:90},'202501':{US:100,MX:80}},['202501'],'2024');
+  assert.ok(s.share>s.oldShare);assert.equal(s.other,-10);assert.equal(s.offset,0);
+});
+test('falling US only, more than complete offset, missing years and zeroes',()=>{
+  const a={'202301':{US:50},'202401':{US:60},'202501':{US:50,IT:25},'202601':{JP:0}};
+  assert.equal(tradeShift(a,['202401'],'2023').offset,null);
+  assert.equal(tradeShift(a,['202501'],'2024').offset,250);
+  assert.equal(tradeShift(a,['202601'],'2025'),null);
+  assert.equal(tradeShift(a,['202501'],'2025'),null);
+  assert.deepEqual(shiftYears('202402','ytd',['202302','202401','202402']),[]);
+  assert.deepEqual(shiftYears('202402','month',['202302','202401','202402']),['2023']);
+});

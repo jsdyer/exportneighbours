@@ -41,6 +41,26 @@ def check_trade(page, base, screenshots=None):
     page.reload()
     page.locator('#ranking tr').first.wait_for()
     assert page.input_value('#destination') == selected
+    page.goto(base+'?province=ON&product=hs8703&mode=ytd&month=202610#shift')
+    page.wait_for_selector('#shift-bars .s-row')
+    assert page.locator('#shift-bars .s-row').count()==3
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.select_option('#shift-year','2023')
+    assert '2023' in page.inner_text('#shift-when')
+    assert 'baseline=2023' in page.get_attribute('#shift-link','href')
+    page.reload()
+    page.wait_for_selector('#shift-bars .s-row')
+    assert page.input_value('#shift-year')=='2023'
+    if screenshots:
+        page.locator('#shift').screenshot(path=str(screenshots/f'shift-{page.viewport_size["width"]}.png'))
+    with page.expect_download() as result:
+        page.click('#shift-save')
+    assert 'difference_cad' in result.value.path().read_text()
+    page.locator('#shift-markets button').first.click()
+    assert page.input_value('#destination')!='US'
+    page.select_option('#month','202301')
+    page.wait_for_selector('#shift-details',state='hidden')
+    assert page.locator('#shift-year').is_disabled()
     page.click('a[href="./interprovincial/"]')
     page.wait_for_selector('#heading')
     assert page.locator('#ranking tr').count()==13

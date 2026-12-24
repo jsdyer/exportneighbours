@@ -50,3 +50,21 @@ h2{font-size:clamp(1.4rem,2.4vw,2rem)}
 .market-links{columns:20rem;column-gap:2rem;padding-left:1.3rem;font-variant-numeric:tabular-nums}
 .market-links li{break-inside:avoid;padding:.3rem 0;overflow-wrap:anywhere}
 .market-links+h2{margin-top:1.5rem}
+
+#shift{background:#103f47;color:#f6fbf7;border:none;border-radius:.6rem;scroll-margin:1rem}
+#shift a{color:#bdebe7}#shift *{min-width:0}#shift select,#shift button{color:#103f47}
+.s-head,.s-actions,.s-key{display:flex;justify-content:space-between;align-items:center;gap:.55rem;flex-wrap:wrap}
+.s-head h2{max-width:16ch;margin:0}.s-head label{font-size:.87rem}.s-head select{margin:0;padding:.5rem}
+#shift-name,#shift-when,.s-key{color:#cbe8e6;font-size:.86rem}
+#shift-lead{font-weight:700;font-size:1.24rem;line-height:1.35;color:#fff3c2;max-width:46ch}
+.s-row{display:grid;grid-template-columns:8rem 1fr 6.8rem;align-items:center;gap:1rem;min-height:2.6rem;font-size:.94rem;font-variant-numeric:tabular-nums}
+.s-row strong{text-align:right}.s-row:last-child{font-weight:700;border-top:1px solid #ffffff45}
+.s-rail{height:1.1rem;background:#204e56;position:relative;border-radius:2px}
+.s-rail:after{content:'';position:absolute;left:50%;top:-.4rem;height:1.9rem;width:1px;background:#d8efec}
+.s-rail i{position:absolute;height:100%;border-radius:1px}.fall{right:50%;background:#ffa481}.rise{left:50%;background:#63d4bd}
+.s-key{margin:.4rem 0}#shift h3{margin:.9rem 0 0}#shift-movers p{margin:.15rem 0 .6rem}
+#shift-markets{display:flex;gap:.45rem;flex-wrap:wrap}#shift button{font-size:.9rem;padding:.6rem .75rem;min-height:42px}
+#shift details{background:#ffffff0c;padding:.8rem;margin:1rem 0}#shift summary{cursor:pointer;font-weight:600}
+#shift th,#shift td{color:#fff;background:transparent;border-bottom:1px solid #fff3;white-space:nowrap}
+#shift :focus-visible{outline:3px solid #ffca75;outline-offset:3px}
+@media(max-width:640px){.s-row{grid-template-columns:1fr auto;gap:.25rem .4rem;padding:.5rem 0 .85rem}.s-rail{grid-row:2;grid-column:1/-1;margin-top:.3rem}}

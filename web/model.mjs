@@ -38,3 +38,31 @@ export function productOptions(products,query) {
   }).map(([key,[name,code]])=>[key,key==='all'?name:name+' · HS '+code])
     .sort(([a,x],[b,y])=>a==='all'?-1:b==='all'?1:x.localeCompare(y,'en-CA'));
 }
+
+// Compare the same months, taking the residual from the entire file.
+export function shiftYears(end, mode, available) {
+  if (!available.includes(end)) return [];
+  const current=monthsFor(end,mode,available).selected;
+  if (mode==='ytd' && current.length!==Number(end.slice(4))) return [];
+  return [...new Set(available.map(m=>m.slice(0,4)))].filter(y=>
+    y<end.slice(0,4) && current.every(m=>available.includes(y+m.slice(4)))).reverse();
+}
+
+export function tradeShift(data, months, year) {
+  if (!months.length || !/^\d{4}$/.test(year) || months.some(m=>m.slice(0,4)<=year)) return null;
+  const prior=months.map(m=>year+m.slice(4));
+  const {rows,current,past}=compare(data,{selected:months,previous:prior});
+  if (!(current.total>0 && past.total>0)) return null;
+  const us=current.countries.get('US')??0, oldUS=past.countries.get('US')??0;
+  const groups=[
+    ['United States',oldUS,us],
+    ['Other markets',past.total-oldUS,current.total-us],
+    ['All markets',past.total,current.total]
+  ].map(([label,before,now])=>({label,before,now,delta:now-before}));
+  const [america,other,net]=groups.map(g=>g.delta);
+  const partners=rows.filter(r=>r.code!=='US' && r.value!==r.prior)
+    .map(r=>({...r,delta:r.value-r.prior})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  return {groups,america,other,net,partners,prior,
+    offset:america<0 ? 100*Math.max(0,other)/(-america) : null,
+    share:100*(current.total-us)/current.total,oldShare:100*(past.total-oldUS)/past.total};
+}

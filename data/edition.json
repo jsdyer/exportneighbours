@@ -1,5 +1,5 @@
 {
-  "count": 588248,
+  "count": 601829,
   "countries": {
     "AD": "Andorra",
     "AE": "United Arab Emirates",
@@ -256,7 +256,7 @@
     "ZX": "Unknown or unspecified",
     "ZZ": "High Seas"
   },
-  "end": "2026-09",
+  "end": "2026-10",
   "months": [
     "202301",
     "202302",
@@ -302,7 +302,8 @@
     "202606",
     "202607",
     "202608",
-    "202609"
+    "202609",
+    "202610"
   ],
   "products": {
     "all": [
@@ -837,7 +838,7 @@
     "SK": "Saskatchewan",
     "YT": "Yukon"
   },
-  "retrieved": "2026-12-04",
+  "retrieved": "2026-12-24",
   "sources": [
     "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Dom_Exp_2023.zip",
     "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Dom_Exp_2024.zip",
